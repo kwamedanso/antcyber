@@ -14,6 +14,13 @@ import MultiSearchableSelect from '../../components/ui/MultiSearchableSelect';
 import Button from '../../components/ui/Button';
 import { usePrivateQuery } from '../../hooks/usePrivateQuery';
 import { usePrivateMutation } from '../../hooks/usePrivateMutation';
+import useAxiosPrivate from '../../hooks/useAxiosPrivate';
+import {
+  REPORT_FILE_ACCEPT,
+  fetchReportAttachment,
+  formatFileSize,
+  validateAndMergeReportFiles,
+} from '../../utils/reportFiles';
 import styles from './styles/EditReport.module.css';
 
 // ----------------------------------------------------------------------------
@@ -39,6 +46,7 @@ const EditReport = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
+  const axiosPrivate = useAxiosPrivate();
 
   const [formData, setFormData] = useState({
     title: '',
@@ -147,10 +155,19 @@ const EditReport = () => {
   // --------------------------------------------------------------------------
   // File Upload Handlers
   // --------------------------------------------------------------------------
-  const handleFileChange = (e) => {
-    if (e.target.files) {
-      setNewFiles((prev) => [...prev, ...Array.from(e.target.files)]);
+  const addNewFiles = (incoming) => {
+    const { nextFiles, errors: fileErrors } = validateAndMergeReportFiles(newFiles, incoming);
+    if (fileErrors.length > 0) {
+      toast.error(fileErrors[0], { duration: 4000 });
     }
+    setNewFiles(nextFiles);
+  };
+
+  const handleFileChange = (e) => {
+    if (e.target.files?.length) {
+      addNewFiles(Array.from(e.target.files));
+    }
+    e.target.value = '';
   };
 
   const handleDragOver = (e) => { e.preventDefault(); setIsDragging(true); };
@@ -158,8 +175,8 @@ const EditReport = () => {
   const handleDrop = (e) => {
     e.preventDefault();
     setIsDragging(false);
-    if (e.dataTransfer.files) {
-      setNewFiles((prev) => [...prev, ...Array.from(e.dataTransfer.files)]);
+    if (e.dataTransfer.files?.length) {
+      addNewFiles(Array.from(e.dataTransfer.files));
     }
   };
 
@@ -167,12 +184,13 @@ const EditReport = () => {
     setNewFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const formatFileSize = (bytes) => {
-    if (!bytes) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  const handleOpenAttachment = async (e, file) => {
+    e.preventDefault();
+    try {
+      await fetchReportAttachment(axiosPrivate, id, file, { inline: true });
+    } catch (error) {
+      toast.error(error?.response?.data?.message || 'Could not open attachment.', { duration: 4000 });
+    }
   };
 
   // --------------------------------------------------------------------------
@@ -232,9 +250,9 @@ const EditReport = () => {
     data.append('title', result.data.title);
     data.append('report_type', result.data.report_type);
     data.append('submitted_to', result.data.submitted_to);
-    if (result.data.project_id) data.append('project_id', result.data.project_id);
+    data.append('project_id', result.data.project_id || '');
     data.append('summary', result.data.summary);
-    if (result.data.recommendations) data.append('recommendations', result.data.recommendations);
+    data.append('recommendations', result.data.recommendations || '');
     data.append('status', status);
 
     newFiles.forEach((file) => {
@@ -425,7 +443,11 @@ const EditReport = () => {
                     <li key={file.id} className={styles.fileItem}>
                       <div className={styles.fileIcon}><FiFile size={16} /></div>
                       <div className={styles.fileDetails}>
-                        <a href={file.file_url} target="_blank" rel="noreferrer" className={styles.fileName}>
+                        <a
+                          href={file.file_url}
+                          onClick={(e) => handleOpenAttachment(e, file)}
+                          className={styles.fileName}
+                        >
                           {file.file_name}
                         </a>
                         <span className={styles.fileSize}>{formatFileSize(file.file_size)}</span>
@@ -461,14 +483,14 @@ const EditReport = () => {
                   ref={fileInputRef}
                   onChange={handleFileChange}
                   className={styles.fileInput}
-                  accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                  accept={REPORT_FILE_ACCEPT}
                 />
                 <div className={styles.dropzoneContent}>
                   <div className={styles.uploadIconWrapper}>
                     <FiUploadCloud size={24} />
                   </div>
                   <p className={styles.dropzoneTitle}>Click to upload or drag and drop</p>
-                  <p className={styles.dropzoneSub}>PDF, DOCX, JPG, or PNG (max 10MB each)</p>
+                  <p className={styles.dropzoneSub}>PDF, DOC, DOCX, JPG, PNG, or WEBP (max 5 files, 10MB each)</p>
                 </div>
               </div>
 

@@ -1008,17 +1008,20 @@ const activateUserPortal = async (userId, updatedBy) => {
     requireUUID(userId, 'User ID');
     requireUUID(updatedBy, 'Updated by');
 
+
     const user = await getUserById(userId);
 
     if (!user) {
         const error = new Error('User not found.');
         error.statusCode = 404;
+        error.code = 'USER_NOT_FOUND';
         throw error;
     }
 
     if (user.is_active) {
         const error = new Error('User is already active.');
         error.statusCode = 400;
+        error.code = 'USER_ALREADY_ACTIVE';
         throw error;
     }
 
@@ -1063,12 +1066,14 @@ const deactivateUserPortal = async (userId, updatedBy) => {
     if (!user) {
         const error = new Error('User not found.');
         error.statusCode = 404;
+        error.code = 'USER_NOT_FOUND';
         throw error;
     }
 
     if (!user.is_active) {
         const error = new Error('User is already deactivated.');
         error.statusCode = 400;
+        error.code = 'USER_ALREADY_DEACTIVATED';
         throw error;
     }
 

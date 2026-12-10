@@ -16,8 +16,10 @@ import {
   FiMessageSquare,
 } from 'react-icons/fi';
 import useAuth from '../../hooks/useAuth';
+import useAxiosPrivate from '../../hooks/useAxiosPrivate';
 import Button from '../../components/ui/Button';
 import { usePrivateQuery } from '../../hooks/usePrivateQuery';
+import { fetchReportAttachment } from '../../utils/reportFiles';
 import logo from "../../assets/logo.png"
 import styles from './styles/ViewReport.module.css';
 
@@ -36,9 +38,9 @@ const ViewReport = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { auth } = useAuth();
+  const axiosPrivate = useAxiosPrivate();
   const userRank = auth?.user?.rank;
 
-  console.log(auth)
   useEffect(() => {
     document.title = 'View Report | Ant Cyber Portal';
   }, []);
@@ -58,22 +60,12 @@ const ViewReport = () => {
     window.print();
   };
 
-  const handleDownloadFile = async (e, fileUrl, fileName) => {
+  const handleDownloadFile = async (e, file) => {
     e.preventDefault();
     try {
-      const res = await fetch(fileUrl);
-      const blob = await res.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
+      await fetchReportAttachment(axiosPrivate, report.id, file);
     } catch (error) {
       console.error('Download failed', error);
-      window.open(fileUrl, '_blank'); // fallback
     }
   };
 
@@ -253,7 +245,7 @@ const ViewReport = () => {
                       <div className={styles.attachmentRow}>
                         <span className={styles.fileName}>{file.file_name}</span>
                         <button
-                          onClick={(e) => handleDownloadFile(e, file.file_url, file.file_name)}
+                          onClick={(e) => handleDownloadFile(e, file)}
                           className={styles.downloadBtn}
                           title="Download file"
                         >

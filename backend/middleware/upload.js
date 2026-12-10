@@ -24,16 +24,28 @@ const storage = multer.diskStorage({
 const fileFilter = (req, file, cb) => {
     // Accept images, PDFs, and Word docs
     const allowedTypes = [
-        'image/jpeg', 'image/png', 'image/webp', 
-        'application/pdf', 
-        'application/msword', 
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        'image/jpeg',
+        'image/jpg',
+        'image/png',
+        'image/webp',
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     ];
-    
-    if (allowedTypes.includes(file.mimetype)) {
+    const allowedExts = ['.jpg', '.jpeg', '.png', '.webp', '.pdf', '.doc', '.docx'];
+    const ext = path.extname(file.originalname || '').toLowerCase();
+
+    const isAllowedMime = allowedTypes.includes(file.mimetype);
+    const isOctetStreamWithAllowedExt =
+        file.mimetype === 'application/octet-stream' && allowedExts.includes(ext);
+
+    if (isAllowedMime || isOctetStreamWithAllowedExt) {
         cb(null, true);
     } else {
-        cb(new Error('Invalid file type. Only images, PDFs, and Word docs are allowed.'), false);
+        const err = new Error('Invalid file type. Only images (JPG, PNG, WEBP), PDFs, and Word docs are allowed.');
+        err.statusCode = 400;
+        err.code = 'INVALID_FILE_TYPE';
+        cb(err, false);
     }
 };
 

@@ -13,9 +13,10 @@ export default defineConfig({
     port: 5173, // or whatever port you're using
     proxy: {
       '/api': {
-        target: 'http://localhost:5177',
-        // Optional: rewrite path if needed
-        // rewrite: (path) => path.replace(/^\/api/, '/api')
+        target: 'http://localhost:5178', //backend port
+      },
+      '/public': {
+        target: 'http://localhost:5178', //backend static uploads
       }
     }
   }

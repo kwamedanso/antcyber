@@ -38,14 +38,15 @@ app.use(cors({
 }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use('/public', express.static('public'))
 app.use('/public', express.static(path.join(__dirname, 'public')));
 
 
 
 
 // Security middleware
-app.use(helmet());
+app.use(helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' }
+}));
 
 // Rate limiting to prevent brute-force attacks
 const limiter = rateLimit({

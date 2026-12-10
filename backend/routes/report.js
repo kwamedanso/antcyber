@@ -10,6 +10,7 @@ const { updateReportController } = require('../controllers/report/updateReport')
 const { deleteReportController } = require('../controllers/report/deleteReport');
 const { getNextReferenceController } = require('../controllers/report/getNextReference');
 const { deleteAttachmentController } = require('../controllers/report/deleteAttachment');
+const { downloadAttachmentController } = require('../controllers/report/downloadAttachment');
 
 
 
@@ -21,6 +22,7 @@ router.get('/:id', authenticateToken, getReportController);
 router.patch('/:id', authenticateToken, upload.array('files', 5), updateReportController);
 router.delete('/:id', authenticateToken, deleteReportController);
 router.delete('/:id/attachments/:attachmentId', authenticateToken, deleteAttachmentController);
+router.get('/:id/attachments/:attachmentId/download', authenticateToken, downloadAttachmentController);
 
 
 module.exports = router;

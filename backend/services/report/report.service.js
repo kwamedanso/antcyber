@@ -41,6 +41,34 @@ const requireUUID = (value, fieldName) => {
     return value;
 };
 
+const cleanupUploadedFiles = (files = []) => {
+    if (!Array.isArray(files) || !files.length) return;
+    for (const file of files) {
+        const filePath = file?.path || (file?.filename
+            ? path.join(__dirname, '../../public/uploads/reports', file.filename)
+            : null);
+        if (filePath && fs.existsSync(filePath)) {
+            try {
+                fs.unlinkSync(filePath);
+            } catch (err) {
+                console.error('Failed to clean up uploaded file:', filePath, err);
+            }
+        }
+    }
+};
+
+const resolvePublicFilePath = (fileUrl) => {
+    const publicRoot = path.resolve(__dirname, '../../public');
+    const relativePath = String(fileUrl || '').replace(/^\/?public\//, '');
+    const absolutePath = path.resolve(publicRoot, relativePath);
+    if (!absolutePath.startsWith(publicRoot + path.sep)) {
+        const error = new Error('Invalid attachment path.');
+        error.statusCode = 400;
+        throw error;
+    }
+    return absolutePath;
+};
+
 // ============================================================================
 // REFERENCE NUMBER GENERATOR
 // ============================================================================
@@ -114,73 +142,78 @@ const hydrateReports = async (rows, client = null) => {
 // CREATE REPORT
 // ============================================================================
 const createReport = async (payload, files = [], actorUserId) => {
-    const {
-        title, report_type, submitted_to, project_id,
-        summary, recommendations, status = 'draft' // Default to draft
-    } = payload;
+    try {
+        const {
+            title, report_type, submitted_to, project_id,
+            summary, recommendations, status = 'draft' // Default to draft
+        } = payload;
 
-    requireValue(title, 'Title');
-    requireValue(report_type, 'Report Type');
-    requireUUID(submitted_to, 'Submitted To');
-    requireValue(summary, 'Summary');
-    requireUUID(actorUserId, 'Actor User ID');
+        requireValue(title, 'Title');
+        requireValue(report_type, 'Report Type');
+        requireUUID(submitted_to, 'Submitted To');
+        requireValue(summary, 'Summary');
+        requireUUID(actorUserId, 'Actor User ID');
 
-    // 1. Determine allow_edit based on status
-    let allowEdit = false;
-    if (status === 'draft') {
-        allowEdit = true; // Always true for drafts
-    }
+        // 1. Determine allow_edit based on status
+        let allowEdit = false;
+        if (status === 'draft') {
+            allowEdit = true; // Always true for drafts
+        }
 
-    return withTransaction(async (client) => {
-        // Generate Reference Number
-        const referenceNumber = await generateReportReference(client);
+        return await withTransaction(async (client) => {
+            // Generate Reference Number
+            const referenceNumber = await generateReportReference(client);
 
-        // Insert Report
-        const insertResult = await client.query(
-            `INSERT INTO reports 
-                (reference_number, title, report_type, prepared_by, submitted_to, 
-                 project_id, summary, recommendations, status, allow_edit, updated_by)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $4)
-             RETURNING *`,
-            [
-                referenceNumber, title, report_type, actorUserId, submitted_to,
-                project_id || null, summary, recommendations || null, status, allowEdit
-            ]
-        );
-        const report = insertResult.rows[0];
+            // Insert Report
+            const insertResult = await client.query(
+                `INSERT INTO reports 
+                    (reference_number, title, report_type, prepared_by, submitted_to, 
+                     project_id, summary, recommendations, status, allow_edit, updated_by)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $4)
+                 RETURNING *`,
+                [
+                    referenceNumber, title, report_type, actorUserId, submitted_to,
+                    project_id || null, summary, recommendations || null, status, allowEdit
+                ]
+            );
+            const report = insertResult.rows[0];
 
-        // Insert File Attachments
-        if (files && files.length > 0) {
-            for (const file of files) {
-                await client.query(
-                    `INSERT INTO report_attachments 
-                        (report_id, file_name, file_url, file_size, mime_type, uploaded_by)
-                     VALUES ($1, $2, $3, $4, $5, $6)`,
-                    [
-                        report.id, file.originalname,
-                        `/public/uploads/reports/${file.filename}`,
-                        file.size, file.mimetype, actorUserId
-                    ]
-                );
+            // Insert File Attachments
+            if (files && files.length > 0) {
+                for (const file of files) {
+                    await client.query(
+                        `INSERT INTO report_attachments 
+                            (report_id, file_name, file_url, file_size, mime_type, uploaded_by)
+                         VALUES ($1, $2, $3, $4, $5, $6)`,
+                        [
+                            report.id, file.originalname,
+                            `/public/uploads/reports/${file.filename}`,
+                            file.size, file.mimetype, actorUserId
+                        ]
+                    );
+                }
             }
-        }
 
-        if (status === 'submitted') {
-            await createNotification({
-                userId: submitted_to, 
-                actorId: actorUserId, 
-                type: 'report_submitted',
-                title: 'New Report Submitted',
-                message: `A new report "${title}" has been submitted for your review.`,
-                link: `/admin/reports/${report.id}`, 
-                entityType: 'report',
-                entityId: report.id
-            });
-        }
+            if (status === 'submitted') {
+                await createNotification({
+                    userId: submitted_to, 
+                    actorId: actorUserId, 
+                    type: 'report_submitted',
+                    title: 'New Report Submitted',
+                    message: `A new report "${title}" has been submitted for your review.`,
+                    link: `/admin/reports/${report.id}`, 
+                    entityType: 'report',
+                    entityId: report.id
+                });
+            }
 
-        const [hydrated] = await hydrateReports([report], client);
-        return hydrated;
-    });
+            const [hydrated] = await hydrateReports([report], client);
+            return hydrated;
+        });
+    } catch (error) {
+        cleanupUploadedFiles(files);
+        throw error;
+    }
 };
 
 // ============================================================================
@@ -287,137 +320,144 @@ const getReportById = async (reportId) => {
 // UPDATE REPORT
 // ============================================================================
 const updateReport = async (reportId, payload, newFiles = [], actorUserId) => {
-    requireUUID(reportId, 'Report ID');
-    requireUUID(actorUserId, 'Actor User ID');
+    try {
+        requireUUID(reportId, 'Report ID');
+        requireUUID(actorUserId, 'Actor User ID');
 
-    const { 
-        title, summary, recommendations, status,
-        submitted_to, report_type, project_id,
-        reviewer_notes, allow_edit 
-    } = payload;
+        const { 
+            title, summary, recommendations, status,
+            submitted_to, report_type, project_id,
+            reviewer_notes, allow_edit 
+        } = payload;
 
-    return withTransaction(async (client) => {
-        // 1. Fetch existing report
-        const existingResult = await client.query(`SELECT * FROM reports WHERE id = $1 FOR UPDATE`, [reportId]);
-        if (!existingResult.rows.length) {
-            const error = new Error('Report not found.');
-            error.statusCode = 404;
-            throw error;
-        }
-        const existing = existingResult.rows[0];
+        return await withTransaction(async (client) => {
+            // 1. Fetch existing report
+            const existingResult = await client.query(`SELECT * FROM reports WHERE id = $1 FOR UPDATE`, [reportId]);
+            if (!existingResult.rows.length) {
+                const error = new Error('Report not found.');
+                error.statusCode = 404;
+                throw error;
+            }
+            const existing = existingResult.rows[0];
 
-        // 2. Authorization checks
-        const isReviewer = existing.submitted_to === actorUserId;
-        const isCreator = existing.prepared_by === actorUserId;
+            // 2. Authorization checks
+            const isReviewer = existing.submitted_to === actorUserId;
+            const isCreator = existing.prepared_by === actorUserId;
 
-        if (!isCreator && !isReviewer) {
-            const error = new Error('You do not have permission to edit this report.');
-            error.statusCode = 403;
-            throw error;
-        }
+            if (!isCreator && !isReviewer) {
+                const error = new Error('You do not have permission to edit this report.');
+                error.statusCode = 403;
+                throw error;
+            }
 
-        // Prevent creator from editing submitted content unless explicitly allowed
-        if (isCreator && !isReviewer && existing.status !== 'draft' && !existing.allow_edit) {
-            const error = new Error('This report is currently locked. The reviewer must allow edits.');
-            error.statusCode = 403;
-            throw error;
-        }
+            // Prevent creator from editing submitted content unless explicitly allowed
+            if (isCreator && !isReviewer && existing.status !== 'draft' && !existing.allow_edit) {
+                const error = new Error('This report is currently locked. The reviewer must allow edits.');
+                error.statusCode = 403;
+                throw error;
+            }
 
-        // 3. Build Unified Update Object (Prevents duplicate column assignments)
-        const updates = {};
+            // 3. Build Unified Update Object (Prevents duplicate column assignments)
+            const updates = {};
 
-        // --- Creator Updates ---
-        if (isCreator) {
-            if (title !== undefined) updates.title = title;
-            if (summary !== undefined) updates.summary = summary;
-            if (recommendations !== undefined) updates.recommendations = recommendations;
-            if (submitted_to !== undefined) updates.submitted_to = submitted_to;
-            if (report_type !== undefined) updates.report_type = report_type;
-            if (project_id !== undefined) updates.project_id = project_id === '' ? null : project_id;
-            
-            if (status !== undefined) {
-                updates.status = status;
+            // --- Creator Updates ---
+            if (isCreator) {
+                if (title !== undefined) updates.title = title;
+                if (summary !== undefined) updates.summary = summary;
+                if (recommendations !== undefined) updates.recommendations = recommendations === '' ? null : recommendations;
+                if (submitted_to !== undefined) updates.submitted_to = submitted_to;
+                if (report_type !== undefined) updates.report_type = report_type;
+                if (project_id !== undefined) updates.project_id = project_id === '' ? null : project_id;
                 
-                // Force allow_edit based on status change
-                if (status === 'draft') {
-                    updates.allow_edit = true; // Drafts are always editable
-                } else if (status === 'submitted' && existing.status === 'draft') {
-                    updates.allow_edit = false; // Locks on submission
+                if (status !== undefined) {
+                    updates.status = status;
+                    
+                    // Force allow_edit based on status change
+                    if (status === 'draft') {
+                        updates.allow_edit = true; // Drafts are always editable
+                    } else if (status === 'submitted' && existing.status === 'draft') {
+                        updates.allow_edit = false; // Locks on submission
+                    }
                 }
             }
-        }
 
-        // --- Reviewer Updates ---
-        if (isReviewer) {
-            if (reviewer_notes !== undefined) updates.reviewer_notes = reviewer_notes;
-            
-            // Reviewer explicitly granting edit access
-            if (allow_edit !== undefined) updates.allow_edit = allow_edit;
-            
-            // Reviewer changing status (e.g., to 'received')
-            if (status !== undefined && existing.status !== 'draft') {
-                updates.status = status;
+            // --- Reviewer Updates ---
+            if (isReviewer) {
+                if (reviewer_notes !== undefined) updates.reviewer_notes = reviewer_notes;
                 
-                // Stamp reviewed_at if acknowledging receipt
-                if (status === 'received') {
-                    updates.reviewed_at = new Date().toISOString();
+                // Reviewer explicitly granting edit access
+                if (allow_edit !== undefined) {
+                    updates.allow_edit = allow_edit === true || allow_edit === 'true';
+                }
+                
+                // Reviewer changing status (e.g., to 'received')
+                if (status !== undefined && existing.status !== 'draft') {
+                    updates.status = status;
+                    
+                    // Stamp reviewed_at if acknowledging receipt
+                    if (status === 'received') {
+                        updates.reviewed_at = new Date().toISOString();
+                    }
                 }
             }
-        }
 
-        // 4. Build Dynamic SQL Query
-        const sets = [];
-        const params = [];
+            // 4. Build Dynamic SQL Query
+            const sets = [];
+            const params = [];
 
-        // Loop through the unified updates object
-        for (const [col, val] of Object.entries(updates)) {
-            params.push(val);
-            sets.push(`${col} = $${params.length}`);
-        }
-
-        // Always update metadata
-        params.push(actorUserId);
-        sets.push(`updated_by = $${params.length}`);
-        sets.push('updated_at = NOW()');
-
-        params.push(reportId);
-        
-        const updateResult = await client.query(
-            `UPDATE reports SET ${sets.join(', ')} WHERE id = $${params.length} RETURNING *`,
-            params
-        );
-
-        const report = updateResult.rows[0];
-
-        // 5. Add new files if any
-        if (newFiles && newFiles.length > 0) {
-            for (const file of newFiles) {
-                await client.query(
-                    `INSERT INTO report_attachments 
-                        (report_id, file_name, file_url, file_size, mime_type, uploaded_by)
-                     VALUES ($1, $2, $3, $4, $5, $6)`,
-                    [report.id, file.originalname, `/public/uploads/reports/${file.filename}`, file.size, file.mimetype, actorUserId]
-                );
+            // Loop through the unified updates object
+            for (const [col, val] of Object.entries(updates)) {
+                params.push(val);
+                sets.push(`${col} = $${params.length}`);
             }
-        }
 
-        // 6. Trigger Notification on Submission
-        if (status === 'submitted') {
-            await createNotification({
-                userId: report.submitted_to, 
-                actorId: actorUserId, 
-                type: 'report_submitted',
-                title: 'New Report Submitted',
-                message: `A new report "${report.title}" has been submitted for your review.`,
-                link: `/admin/reports/${report.id}`, 
-                entityType: 'report',
-                entityId: report.id
-            });
-        }
+            // Always update metadata
+            params.push(actorUserId);
+            sets.push(`updated_by = $${params.length}`);
+            sets.push('updated_at = NOW()');
 
-        const [hydrated] = await hydrateReports([report], client);
-        return hydrated;
-    });
+            params.push(reportId);
+            
+            const updateResult = await client.query(
+                `UPDATE reports SET ${sets.join(', ')} WHERE id = $${params.length} RETURNING *`,
+                params
+            );
+
+            const report = updateResult.rows[0];
+
+            // 5. Add new files if any
+            if (newFiles && newFiles.length > 0) {
+                for (const file of newFiles) {
+                    await client.query(
+                        `INSERT INTO report_attachments 
+                            (report_id, file_name, file_url, file_size, mime_type, uploaded_by)
+                         VALUES ($1, $2, $3, $4, $5, $6)`,
+                        [report.id, file.originalname, `/public/uploads/reports/${file.filename}`, file.size, file.mimetype, actorUserId]
+                    );
+                }
+            }
+
+            // 6. Trigger Notification on Submission
+            if (status === 'submitted') {
+                await createNotification({
+                    userId: report.submitted_to, 
+                    actorId: actorUserId, 
+                    type: 'report_submitted',
+                    title: 'New Report Submitted',
+                    message: `A new report "${report.title}" has been submitted for your review.`,
+                    link: `/admin/reports/${report.id}`, 
+                    entityType: 'report',
+                    entityId: report.id
+                });
+            }
+
+            const [hydrated] = await hydrateReports([report], client);
+            return hydrated;
+        });
+    } catch (error) {
+        cleanupUploadedFiles(newFiles);
+        throw error;
+    }
 };
 // ============================================================================
 // DELETE REPORT (with file cleanup)
@@ -522,6 +562,35 @@ const deleteAttachment = async (reportId, attachmentId) => {
     return true;
 };
 
+const getAttachmentForDownload = async (reportId, attachmentId) => {
+    requireUUID(reportId, 'Report ID');
+    requireUUID(attachmentId, 'Attachment ID');
+
+    const result = await query(
+        `SELECT id, file_name, file_url, mime_type
+         FROM report_attachments
+         WHERE id = $1 AND report_id = $2`,
+        [attachmentId, reportId]
+    );
+
+    if (!result.rows.length) {
+        const error = new Error('Attachment not found.');
+        error.statusCode = 404;
+        throw error;
+    }
+
+    const attachment = result.rows[0];
+    const absolutePath = resolvePublicFilePath(attachment.file_url);
+
+    if (!fs.existsSync(absolutePath)) {
+        const error = new Error('Attachment file not found on server.');
+        error.statusCode = 404;
+        throw error;
+    }
+
+    return { attachment, absolutePath };
+};
+
 // Add to exports
 
 module.exports = {
@@ -531,5 +600,6 @@ module.exports = {
     updateReport,
     deleteReport,
     getNextReferenceNumber,
-    deleteAttachment
+    deleteAttachment,
+    getAttachmentForDownload
 };

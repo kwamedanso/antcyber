@@ -576,3 +576,101 @@ CREATE TABLE attendance_records (
 
 CREATE INDEX idx_attendance_staff ON attendance_records(staff_id);
 CREATE INDEX idx_attendance_date ON attendance_records(clock_in_at);
+
+
+
+-- 1. Leave types + policy rules merged into one
+CREATE TABLE leave_types (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    code VARCHAR(20) NOT NULL UNIQUE,           -- 'ANNUAL', 'SICK', 'MATERNITY'
+    name VARCHAR(100) NOT NULL,
+    is_paid BOOLEAN NOT NULL DEFAULT TRUE,
+    requires_approval BOOLEAN NOT NULL DEFAULT TRUE,
+    requires_document BOOLEAN NOT NULL DEFAULT FALSE,
+    max_consecutive_days INT,
+    min_notice_days INT NOT NULL DEFAULT 0,
+    allow_half_day BOOLEAN NOT NULL DEFAULT FALSE,
+
+    -- Entitlement / frequency
+    entitlement_days NUMERIC(6, 2),             -- NULL = unlimited
+    accrual_method VARCHAR(20) NOT NULL DEFAULT 'annual_grant'
+        CHECK (accrual_method IN ('annual_grant', 'monthly_accrual', 'unlimited')),
+    carryover_allowed BOOLEAN NOT NULL DEFAULT FALSE,
+    max_carryover_days NUMERIC(6, 2),
+    reset_frequency VARCHAR(20) NOT NULL DEFAULT 'yearly'
+        CHECK (reset_frequency IN ('yearly', 'monthly', 'quarterly', 'never')),
+
+    -- Eligibility
+    min_service_months INT NOT NULL DEFAULT 0,
+    employment_types TEXT[] NOT NULL DEFAULT ARRAY['full_time'],
+    gender_restriction VARCHAR(10)
+        CHECK (gender_restriction IN ('male', 'female') OR gender_restriction IS NULL),
+
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 2. One row per staff per leave type per period (tracks balance)
+CREATE TABLE leave_balances (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    staff_id VARCHAR(25) NOT NULL REFERENCES staffs(staff_id) ON DELETE CASCADE,
+    leave_type_id UUID NOT NULL REFERENCES leave_types(id) ON DELETE CASCADE,
+    period_start DATE NOT NULL,                 -- e.g. 2026-01-01
+    period_end DATE NOT NULL,                   -- e.g. 2026-12-31
+
+    entitlement_days NUMERIC(6, 2) NOT NULL DEFAULT 0,
+    carried_over_days NUMERIC(6, 2) NOT NULL DEFAULT 0,
+    used_days NUMERIC(6, 2) NOT NULL DEFAULT 0,
+    pending_days NUMERIC(6, 2) NOT NULL DEFAULT 0,
+    adjustment_days NUMERIC(6, 2) NOT NULL DEFAULT 0,
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT unique_balance UNIQUE (staff_id, leave_type_id, period_start)
+);
+
+CREATE INDEX idx_leave_balances_staff ON leave_balances(staff_id);
+
+-- 3. Requests (with inline approval info)
+CREATE TABLE leave_requests (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    staff_id VARCHAR(25) NOT NULL REFERENCES staffs(staff_id) ON DELETE CASCADE,
+    leave_type_id UUID NOT NULL REFERENCES leave_types(id) ON DELETE RESTRICT,
+    balance_id UUID REFERENCES leave_balances(id) ON DELETE SET NULL,
+
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    is_half_day BOOLEAN NOT NULL DEFAULT FALSE,
+    half_day_period VARCHAR(10)
+        CHECK (half_day_period IN ('am', 'pm') OR half_day_period IS NULL),
+    total_days NUMERIC(6, 2) NOT NULL,
+
+    reason TEXT,
+    document_url TEXT,
+
+    status VARCHAR(20) NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'approved', 'rejected', 'cancelled')),
+
+    reviewed_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    reviewed_at TIMESTAMPTZ,
+    review_notes TEXT,
+    requested_by UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT valid_date_range CHECK (end_date >= start_date)
+);
+
+CREATE INDEX idx_leave_requests_staff  ON leave_requests(staff_id);
+CREATE INDEX idx_leave_requests_status ON leave_requests(status);
+
+-- 4. Public holidays (needed for working-day calc)
+CREATE TABLE public_holidays (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name VARCHAR(150) NOT NULL,
+    holiday_date DATE NOT NULL,
+    country_code VARCHAR(5) NOT NULL DEFAULT 'GH',
+    CONSTRAINT unique_holiday UNIQUE (holiday_date, country_code)
+);

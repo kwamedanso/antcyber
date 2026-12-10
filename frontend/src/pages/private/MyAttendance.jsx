@@ -20,7 +20,6 @@ const MyAttendance = () => {
   const { auth } = useAuth();
   const staffId = auth?.user?.staff_id;
 
-  console.log(staffId)
 
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);

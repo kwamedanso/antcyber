@@ -20,6 +20,11 @@ import MultiSearchableSelect from '../../components/ui/MultiSearchableSelect';
 import Button from '../../components/ui/Button';
 import { usePrivateQuery } from '../../hooks/usePrivateQuery';
 import { usePrivateMutation } from '../../hooks/usePrivateMutation';
+import {
+  REPORT_FILE_ACCEPT,
+  formatFileSize,
+  validateAndMergeReportFiles,
+} from '../../utils/reportFiles';
 import styles from './styles/CreateReport.module.css';
 
 // ----------------------------------------------------------------------------
@@ -115,11 +120,19 @@ const CreateReport = () => {
   // --------------------------------------------------------------------------
   // File Upload Handlers
   // --------------------------------------------------------------------------
-  const handleFileChange = (e) => {
-    if (e.target.files) {
-      const newFiles = Array.from(e.target.files);
-      setFiles((prev) => [...prev, ...newFiles]);
+  const addFiles = (incoming) => {
+    const { nextFiles, errors: fileErrors } = validateAndMergeReportFiles(files, incoming);
+    if (fileErrors.length > 0) {
+      toast.error(fileErrors[0], { duration: 4000 });
     }
+    setFiles(nextFiles);
+  };
+
+  const handleFileChange = (e) => {
+    if (e.target.files?.length) {
+      addFiles(Array.from(e.target.files));
+    }
+    e.target.value = '';
   };
 
   const handleDragOver = (e) => {
@@ -135,22 +148,13 @@ const CreateReport = () => {
   const handleDrop = (e) => {
     e.preventDefault();
     setIsDragging(false);
-    if (e.dataTransfer.files) {
-      const newFiles = Array.from(e.dataTransfer.files);
-      setFiles((prev) => [...prev, ...newFiles]);
+    if (e.dataTransfer.files?.length) {
+      addFiles(Array.from(e.dataTransfer.files));
     }
   };
 
   const removeFile = (indexToRemove) => {
     setFiles((prev) => prev.filter((_, index) => index !== indexToRemove));
-  };
-
-  const formatFileSize = (bytes) => {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
   // --------------------------------------------------------------------------
@@ -366,7 +370,7 @@ const CreateReport = () => {
                   ref={fileInputRef}
                   onChange={handleFileChange}
                   className={styles.fileInput}
-                  accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                  accept={REPORT_FILE_ACCEPT}
                 />
                 <div className={styles.dropzoneContent}>
                   <div className={styles.uploadIconWrapper}>
@@ -376,7 +380,7 @@ const CreateReport = () => {
                     Click to upload or drag and drop
                   </p>
                   <p className={styles.dropzoneSub}>
-                    PDF, DOCX, JPG, or PNG (max 10MB each)
+                    PDF, DOC, DOCX, JPG, PNG, or WEBP (max 5 files, 10MB each)
                   </p>
                 </div>
               </div>

@@ -38,7 +38,7 @@ const getStatusStyle = (status) => {
 };
 
 // Action Menu Component (Portal-based)
-const ActionMenu = ({ staff, onView, onEdit, onDelete }) => {
+const ActionMenu = ({ staff, onView, onEdit, onDelete, onActivate, onDeactivate }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0 });
   const menuRef = useRef(null);
@@ -86,6 +86,12 @@ const ActionMenu = ({ staff, onView, onEdit, onDelete }) => {
           </button>
           <button className={styles.dropdownItem} onClick={() => { setIsOpen(false); onEdit(); }}>
             <FiEdit2 size={14} /> <span>Edit Staff</span>
+          </button>
+          <button className={styles.dropdownItem} onClick={() => { setIsOpen(false); onDeactivate(); }}>
+            <FiEdit2 size={14} /> <span>Deactivate Staff</span>
+          </button>
+          <button className={styles.dropdownItem} onClick={() => { setIsOpen(false); onActivate(); }}>
+            <FiEdit2 size={14} /> <span>Activate Staff</span>
           </button>
           <div className={styles.dropdownDivider} />
           <button className={`${styles.dropdownItem} ${styles.dropdownDelete}`} onClick={() => { setIsOpen(false); onDelete(); }}>
@@ -175,6 +181,58 @@ const Staff = () => {
     onSuccess: () => toast.success('Portal access updated.', { duration: 3000 }),
     onError: (error) => toast.error(error?.response?.data?.message || 'Failed to toggle portal access.', { duration: 4000 }),
   });
+
+   const { mutate: activateUserPortal, isPending: isPendingActivate } = usePrivateMutation({
+      targetQueryKey: ['staff'],
+      onSuccess: () => {
+        toast.success('Portal access activated.', { duration: 3500 });
+        // navigate('/auth/projects'); // Adjust route if needed
+      },
+      onError: (error) => {
+        toast.error(
+          error?.response?.data?.message ||
+            'Could not create the project. Please try again.',
+          { duration: 4000 }
+        );
+      },
+    });
+
+    const { mutate: deactivateUserPortal, isPending: isPendingDeactivate } = usePrivateMutation({
+      targetQueryKey: ['staff'],
+      onSuccess: () => {
+        toast.success('Portal access deactivated.', { duration: 3500 });
+        // navigate('/auth/projects'); // Adjust route if needed
+      },
+      onError: (error) => {
+        toast.error(
+          error?.response?.data?.message ||
+            'Could not create the project. Please try again.',
+          { duration: 4000 }
+        );
+      },
+    });
+const handleActivatePortal = (user_id) => {
+  console.log(user_id);
+    // return;
+
+    activateUserPortal({
+      url: `/api/auth/activate-user-portal`,
+      method: 'PATCH',
+      data: { userId: user_id },
+    });
+  };
+
+  const handleDeactivatePortal = (user_id) => {
+    console.log(user_id);
+    // return;
+    
+    deactivateUserPortal({
+      url: `/api/auth/deactivate-user-portal`,
+      method: 'PATCH',
+      data: { userId: user_id }, // Assuming false deactivates portal
+    });
+  };
+    
 
   // --- Handlers ---
   const handleTabChange = (tab) => {
@@ -336,6 +394,13 @@ const Staff = () => {
                                 setStaffToDelete(staff);
                                 setDeleteModalOpen(true);
                               }}
+                              onActivate={() => {
+                                handleActivatePortal(staff.user_id)
+                              }}
+                              onDeactivate={() => {
+                                handleDeactivatePortal(staff.user_id)
+                              }}
+
                             />
                           </div>
                         </td>
