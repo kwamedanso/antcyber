@@ -28,3 +28,4 @@ package-lock.json
 .env    
 /frontend/dist/
 /backend/public/uploads/
+/frontend/package-lock.json
