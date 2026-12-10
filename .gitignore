@@ -25,4 +25,6 @@ package-lock.json
 *.sln
 *.sw?
 
-.env
+.env    
+/frontend/dist/
+/backend/public/uploads/
