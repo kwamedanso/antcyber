@@ -364,7 +364,7 @@ const Reports = () => {
                           </span>
                         </td>
                         <td><span className={styles.dateText}>{format(new Date(report.created_at), 'MMM d, yyyy, hh:mm a')}</span></td>
-                        <td><span className={styles.dateText}>{format(new Date(report.reviewed_at), 'MMM d, yyyy, hh:mm a')}</span></td>
+                        <td><span className={styles.dateText}>{report.reviewed_at ? format(new Date(report.reviewed_at), 'MMM d, yyyy, hh:mm a') : '—'}</span></td>
                         <td>
                           <div className={styles.rowActions}>
                             {/* Quick Allow Edit Button for Submitted to Me */}
