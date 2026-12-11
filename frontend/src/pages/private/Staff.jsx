@@ -18,6 +18,9 @@ import {
   FiUserCheck,
   FiUserX,
 } from 'react-icons/fi';
+import { MdOutlineDisabledByDefault } from "react-icons/md";
+import { LuMonitorX } from "react-icons/lu";
+import { LuMonitorCheck } from "react-icons/lu";
 import { createPortal } from 'react-dom';
 import Button from '../../components/ui/Button';
 import { usePrivateQuery } from '../../hooks/usePrivateQuery';
@@ -38,7 +41,7 @@ const getStatusStyle = (status) => {
 };
 
 // Action Menu Component (Portal-based)
-const ActionMenu = ({ staff, onView, onEdit, onDelete, onActivate, onDeactivate }) => {
+const ActionMenu = ({ staff, onView, onEdit, onDelete, onActivate, onDeactivate, userStatus }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0 });
   const menuRef = useRef(null);
@@ -87,12 +90,12 @@ const ActionMenu = ({ staff, onView, onEdit, onDelete, onActivate, onDeactivate 
           <button className={styles.dropdownItem} onClick={() => { setIsOpen(false); onEdit(); }}>
             <FiEdit2 size={14} /> <span>Edit Staff</span>
           </button>
-          <button className={styles.dropdownItem} onClick={() => { setIsOpen(false); onDeactivate(); }}>
-            <FiEdit2 size={14} /> <span>Deactivate Staff</span>
-          </button>
-          <button className={styles.dropdownItem} onClick={() => { setIsOpen(false); onActivate(); }}>
-            <FiEdit2 size={14} /> <span>Activate Staff</span>
-          </button>
+          {userStatus && <button className={styles.dropdownItem} onClick={() => { setIsOpen(false); onDeactivate(); }}>
+            <LuMonitorX size={14} style={{ color: '#dc2626' }} /> <span>Deactivate Portal</span>
+          </button>}
+          {!userStatus && <button className={styles.dropdownItem} onClick={() => { setIsOpen(false); onActivate(); }}>
+            <LuMonitorCheck size={14} style={{ color: '#16a34a' }} /> <span>Activate Portal</span>
+          </button>}
           <div className={styles.dropdownDivider} />
           <button className={`${styles.dropdownItem} ${styles.dropdownDelete}`} onClick={() => { setIsOpen(false); onDelete(); }}>
             <FiTrash2 size={14} /> <span>Delete</span>
@@ -212,9 +215,6 @@ const Staff = () => {
       },
     });
 const handleActivatePortal = (user_id) => {
-  console.log(user_id);
-    // return;
-
     activateUserPortal({
       url: `/api/auth/activate-user-portal`,
       method: 'PATCH',
@@ -223,9 +223,6 @@ const handleActivatePortal = (user_id) => {
   };
 
   const handleDeactivatePortal = (user_id) => {
-    console.log(user_id);
-    // return;
-    
     deactivateUserPortal({
       url: `/api/auth/deactivate-user-portal`,
       method: 'PATCH',
@@ -395,11 +392,12 @@ const handleActivatePortal = (user_id) => {
                                 setDeleteModalOpen(true);
                               }}
                               onActivate={() => {
-                                handleActivatePortal(staff.user_id)
+                                handleActivatePortal(staff.user_id, staff)
                               }}
                               onDeactivate={() => {
                                 handleDeactivatePortal(staff.user_id)
                               }}
+                              userStatus={staff.is_active}
 
                             />
                           </div>

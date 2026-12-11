@@ -151,32 +151,32 @@ const About = () => {
       location: null,
       setInfoCard: false,
     },
-    { id: 3, 
-      name: 'Pascal Osei-Wusu', 
-      title: 'Senior Software Engineer', 
-      socialLinks: {linkedin: "#",twitter: "#",info: "#"}, 
-      image: developerProfile,
-      education: [
-        { degree: "B. Sc.", institution: "Kwame Nkrumah University of Science and Technology", year: "2017" }
-      ],
-      bio: `Pascal Osei-Wusu is a dynamic and innovative professional with a Bachelor of Science degree in Petroleum Engineering from Kwame Nkrumah University of Science and Technology, Ghana. He possesses a strong foundation in both engineering and technology, demonstrating a commitment to developing technology-driven solutions for the energy sector and beyond.
-Projects
-E-commerce Website (January 2024 - February 2024): Developed a fully functional e-commerce site featuring user authentication, product search, and payment integration.
-Open Source Contribution (March 2022 - Present): Actively contributed to open-source projects by fixing bugs and adding new features, enhancing software quality.
-Chatbot Development (June 2023 - Present): Designed an NLP-based chatbot to assist users with common queries, improving user experience.
-Key Achievements
-Data Security Enhancement: Successfully identified and resolved a critical authentication bug, ensuring data security for over 2,000 users.
-Project Deployment Success: Led the deployment of a CRM web application, resulting in a 20% increase in user engagement and a 30% reduction in customer support tickets.`,
-      competencies: [
-        "AI Technology",
-        "Web Development",
-        "Cloud Computing",
-        "Petroleum Engineering"
-      ],
-      email: null,
-      location: null,
-      setInfoCard: false,
-    },
+//     { id: 3, 
+//       name: 'Pascal Osei-Wusu', 
+//       title: 'Senior Software Engineer', 
+//       socialLinks: {linkedin: "#",twitter: "#",info: "#"}, 
+//       image: developerProfile,
+//       education: [
+//         { degree: "B. Sc.", institution: "Kwame Nkrumah University of Science and Technology", year: "2017" }
+//       ],
+//       bio: `Pascal Osei-Wusu is a dynamic and innovative professional with a Bachelor of Science degree in Petroleum Engineering from Kwame Nkrumah University of Science and Technology, Ghana. He possesses a strong foundation in both engineering and technology, demonstrating a commitment to developing technology-driven solutions for the energy sector and beyond.
+// Projects
+// E-commerce Website (January 2024 - February 2024): Developed a fully functional e-commerce site featuring user authentication, product search, and payment integration.
+// Open Source Contribution (March 2022 - Present): Actively contributed to open-source projects by fixing bugs and adding new features, enhancing software quality.
+// Chatbot Development (June 2023 - Present): Designed an NLP-based chatbot to assist users with common queries, improving user experience.
+// Key Achievements
+// Data Security Enhancement: Successfully identified and resolved a critical authentication bug, ensuring data security for over 2,000 users.
+// Project Deployment Success: Led the deployment of a CRM web application, resulting in a 20% increase in user engagement and a 30% reduction in customer support tickets.`,
+//       competencies: [
+//         "AI Technology",
+//         "Web Development",
+//         "Cloud Computing",
+//         "Petroleum Engineering"
+//       ],
+//       email: null,
+//       location: null,
+//       setInfoCard: false,
+//     },
     { 
       id: 4,
       name : "Roland Krieger",
