@@ -19,7 +19,7 @@ const Loader = lazy(() => import("./components/loader/Loader"));
 const About = lazy(() => import("./pages/public/About"));
 const Services = lazy(() => import("./pages/public/Services"));
 const Contact = lazy(() => import("./pages/public/Contact"));
-// const Projects = lazy(() => import("./pages/public/Projects"));
+const PublicProjects = lazy(() => import("./pages/public/Projects"));
 const ProjectDetails = lazy(() => import("./pages/public/ProjectDetails"));
 const WebEngineering = lazy(() => import("./pages/public/WebEngineering"));
 const CloudCybersecurity = lazy(() => import("./pages/public/CloudCybersecurity"));
@@ -101,7 +101,7 @@ const router = createBrowserRouter([
       },
       {
         path: "projects",
-        element: <Projects />,
+        element: <PublicProjects />,
       },
       {
         path: "projects/:id",
