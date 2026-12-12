@@ -1,7 +1,7 @@
 // pages/auth/ForgotPassword.jsx
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, MotionConfig } from 'framer-motion';
 import { z } from 'zod';
 import { toast, Toaster } from 'sonner';
 import { FiArrowLeft } from 'react-icons/fi';
@@ -69,105 +69,108 @@ const ForgotPassword = () => {
   };
 
   return (
-    <div className={styles.pageWrapper}>
+    <MotionConfig reducedMotion="user">
       <Header />
-      <Toaster position="top-right" richColors />
 
-      <div className={styles.loginContainer}>
-        <div className={styles.backgroundEffects}>
-          <div className={styles.bgBlob1}></div>
-          <div className={styles.bgBlob2}></div>
-        </div>
+      <div className={styles.pageWrapper}>
+        <div className={styles.loginContainer}>
+          {/* Ambient background (shared hero treatment) */}
+          <div className={styles.heroBackdropGrid} aria-hidden="true" />
+          <div className={styles.heroGlow} aria-hidden="true" />
+          <div className={styles.heroGlowAlt} aria-hidden="true" />
 
-        <motion.div
-          className={styles.formWrapper}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        >
-          <Link to="/login" className={styles.backLink}>
-            <FiArrowLeft size={14} />
-            <span>Back to login</span>
-          </Link>
+          <motion.div
+            className={styles.formWrapper}
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <Link to="/login" className={styles.backLink}>
+              <FiArrowLeft size={14} className={styles.backIcon} />
+              <span>Back to login</span>
+            </Link>
 
-          <div className={styles.logoSection}>
-            <div className={styles.logo}>
-              <div className={styles.logoIcon}></div>
+            <div className={styles.heroPill}>
+              <span className={styles.heroPillDot} />
+              <span>Account Recovery</span>
             </div>
-            <span className={styles.logoText}>ANT CYBER</span>
-          </div>
 
-          {submitted ? (
-            <div className={styles.successBlock}>
-              <h1 className={styles.title}>Check your inbox</h1>
-              <p className={styles.subtitle}>
-                If an account exists for{' '}
-                <strong>{formData.email}</strong>, you'll receive an email
-                shortly with instructions to reset your password.
-              </p>
-              <p className={styles.subtitle}>
-                Didn't receive it? Check your spam folder, or{' '}
-                <button
-                  type="button"
-                  className={styles.linkButton}
-                  onClick={() => setSubmitted(false)}
-                >
-                  try another email
-                </button>
-                .
-              </p>
-            </div>
-          ) : (
-            <>
-              <div className={styles.headerSection}>
-                <h1 className={styles.title}>Forgot password?</h1>
+            {submitted ? (
+              <div className={styles.successBlock}>
+                <h1 className={styles.title}>Check your inbox</h1>
                 <p className={styles.subtitle}>
-                  Enter the email tied to your account and we'll send you a
-                  link to reset your password.
+                  If an account exists for{' '}
+                  <strong className={styles.emailHighlight}>
+                    {formData.email}
+                  </strong>
+                  , you&apos;ll receive an email shortly with instructions to
+                  reset your password.
+                </p>
+                <p className={styles.subtitle}>
+                  Didn&apos;t receive it? Check your spam folder, or{' '}
+                  <button
+                    type="button"
+                    className={styles.linkButton}
+                    onClick={() => setSubmitted(false)}
+                  >
+                    try another email
+                  </button>
+                  .
                 </p>
               </div>
-
-              <form
-                className={styles.form}
-                onSubmit={handleSubmit}
-                noValidate
-              >
-                <div className={styles.inputGroup}>
-                  <TextInput
-                    label="Corporate Email"
-                    name="email"
-                    type="email"
-                    placeholder="name@company.com"
-                    value={formData.email}
-                    onChange={(e) =>
-                      setFormData({ ...formData, email: e.target.value })
-                    }
-                    style={{
-                      fontSize: '16px',
-                      borderColor: errors.email ? '#e11d48' : '#d3d3d3',
-                    }}
-                  />
-                  {errors.email && (
-                    <span className={styles.errorText}>{errors.email}</span>
-                  )}
+            ) : (
+              <>
+                <div className={styles.headerSection}>
+                  <h1 className={styles.title}>Forgot password?</h1>
+                  <p className={styles.subtitle}>
+                    Enter the email tied to your account and we&apos;ll send you
+                    a link to reset your password.
+                  </p>
                 </div>
 
-                <Button type="submit" isLoading={isPending}>
-                  Send Reset Link
-                </Button>
-              </form>
-            </>
-          )}
+                <form
+                  className={styles.form}
+                  onSubmit={handleSubmit}
+                  noValidate
+                >
+                  <div className={styles.inputGroup}>
+                    <TextInput
+                      label="Corporate Email"
+                      name="email"
+                      type="email"
+                      placeholder="name@company.com"
+                      value={formData.email}
+                      onChange={(e) =>
+                        setFormData({ ...formData, email: e.target.value })
+                      }
+                      style={{
+                        fontSize: '16px',
+                        borderColor: errors.email ? '#e11d48' : '#d3d3d3',
+                      }}
+                    />
+                    {errors.email && (
+                      <span className={styles.errorText}>{errors.email}</span>
+                    )}
+                  </div>
 
-          <p className={styles.footerText}>
-            Remembered it?{' '}
-            <Link to="/login" className={styles.footerLink}>
-              Sign in
-            </Link>
-          </p>
-        </motion.div>
+                  <Button type="submit" isLoading={isPending}>
+                    Send Reset Link
+                  </Button>
+                </form>
+              </>
+            )}
+
+            <p className={styles.footerText}>
+              Remembered it?{' '}
+              <Link to="/login" className={styles.footerLink}>
+                Sign in
+              </Link>
+            </p>
+          </motion.div>
+        </div>
       </div>
-    </div>
+      <Toaster position="top-right" richColors />
+    </MotionConfig>
   );
 };
 

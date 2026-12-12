@@ -1,526 +1,394 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import { FaChevronDown } from 'react-icons/fa';
+import { LuArrowRight } from 'react-icons/lu';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import styles from '../components/styles/Header.module.css';
-import logo from "../assets/logo.png";
+import logo from '../assets/logo.png';
+
+const EASE = [0.16, 1, 0.3, 1];
+
+/* ---------- Navigation data (single source for desktop + mobile) ---------- */
+const serviceLinks = [
+  {
+    to: '/services',
+    label: 'All services',
+    desc: 'Everything we offer, in one place',
+  },
+  {
+    to: '/services/web-engineering',
+    label: 'Web development',
+    desc: 'Fast, responsive websites and web apps',
+  },
+{
+    to: '/services/erp-infrastructure',
+    label: 'ERP Infrastructure',
+    desc: 'Scalable, secure ERP solutions tailored to your business needs.',
+},
+//   {
+//     to: '/services/tech-strategy',
+//     label: 'Tech Strategy',
+//     desc: 'Expert consulting on digital governance, technology maturity, and executive leadership to ensure your digital roadmap is sound.',
+//   },
+//   {
+//     to: '/services/agritech',
+//     label: 'Agritech',
+//     desc: 'Transforming agriculture with cutting-edge technology — from precision farming to smart supply chains.',
+//   },
+  // { to: '/services', label: 'IT & Automation Helpdesk', desc: '' },
+  // { to: '/services', label: 'Automation & Efficiency', desc: '' },
+  {
+    to: '/services/cloud-cybersecurity',
+    label: 'Cloud & cybersecurity',
+    desc: 'Secure, scalable infrastructure',
+  },
+];
+
+const mainLinks = [
+  { to: '/projects', label: 'Projects' },
+  { to: '/about', label: 'About' },
+  { to: '/contact', label: 'Contact' },
+];
+
+/* ---------- Motion presets ---------- */
+const dropdownVariants = {
+  hidden: { opacity: 0, y: -8, scale: 0.97 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { duration: 0.25, ease: EASE },
+  },
+  exit: { opacity: 0, y: -8, scale: 0.97, transition: { duration: 0.15 } },
+};
+
+const overlayVariants = {
+  hidden: { opacity: 0 },
+  visible: { opacity: 1, transition: { duration: 0.25 } },
+  exit: { opacity: 0, transition: { duration: 0.2 } },
+};
+
+const sheetVariants = {
+  hidden: { opacity: 0, y: -16, scale: 0.98 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { duration: 0.35, ease: EASE, staggerChildren: 0.05, delayChildren: 0.08 },
+  },
+  exit: { opacity: 0, y: -12, scale: 0.98, transition: { duration: 0.2 } },
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 10 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.35, ease: EASE } },
+};
+
+const hamburgerTop = { open: { rotate: 45, y: 8 }, closed: { rotate: 0, y: 0 } };
+const hamburgerMid = { open: { opacity: 0, scaleX: 0 }, closed: { opacity: 1, scaleX: 1 } };
+const hamburgerBottom = { open: { rotate: -45, y: -8 }, closed: { rotate: 0, y: 0 } };
+
+// Sliding pill that follows the active link (shared layout animation)
+const NavIndicator = () => (
+  <motion.span
+    layoutId="nav-indicator"
+    className={styles.navIndicator}
+    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+  />
+);
 
 const Header = () => {
-    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-    const [activeDropdown, setActiveDropdown] = useState(null);
-    const [hasScrolled, setHasScrolled] = useState(false);
-    const headerRef = useRef(null);
-    const location = useLocation();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [activeDropdown, setActiveDropdown] = useState(null);
+  const [hasScrolled, setHasScrolled] = useState(false);
+  const headerRef = useRef(null);
+  const location = useLocation();
 
-    // Close dropdown when route changes
-    useEffect(() => {
+  const isServiceActive = location.pathname.startsWith('/services');
+
+  const closeAllMenus = () => {
+    setIsMobileMenuOpen(false);
+    setActiveDropdown(null);
+  };
+
+  // Close menus when the route changes
+  useEffect(() => {
+    closeAllMenus();
+  }, [location.pathname]);
+
+  // Scroll state (setState bails out when the value is unchanged, so no throttle needed)
+  useEffect(() => {
+    const onScroll = () => setHasScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Close on outside click + Escape
+  useEffect(() => {
+    const onPointerDown = (e) => {
+      if (headerRef.current && !headerRef.current.contains(e.target)) {
         setActiveDropdown(null);
-        setIsMobileMenuOpen(false);
-    }, [location]);
-
-    // Scroll effect
-    useEffect(() => {
-        const handleScroll = () => {
-            const scrolled = window.scrollY > 50;
-            setHasScrolled(scrolled);
-        };
-
-        const throttledScroll = throttle(handleScroll, 100);
-        window.addEventListener('scroll', throttledScroll);
-        return () => window.removeEventListener('scroll', throttledScroll);
-    }, []);
-
-    // Close mobile menu when clicking outside
-    useEffect(() => {
-        const handleClickOutside = (event) => {
-            if (headerRef.current && !headerRef.current.contains(event.target)) {
-                setIsMobileMenuOpen(false);
-                setActiveDropdown(null);
-            }
-        };
-
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
-
-    // Handle escape key
-    useEffect(() => {
-        const handleEscape = (event) => {
-            if (event.key === 'Escape') {
-                setIsMobileMenuOpen(false);
-                setActiveDropdown(null);
-            }
-        };
-
-        document.addEventListener('keydown', handleEscape);
-        return () => document.removeEventListener('keydown', handleEscape);
-    }, []);
-
-    // Scroll lock for mobile menu
-    useEffect(() => {
-        if (isMobileMenuOpen) {
-            document.body.classList.add(styles.scrollLock);
-        } else {
-            document.body.classList.remove(styles.scrollLock);
-        }
-
-        return () => document.body.classList.remove(styles.scrollLock);
-    }, [isMobileMenuOpen]);
-
-    const toggleMobileMenu = () => {
-        setIsMobileMenuOpen(!isMobileMenuOpen);
+      }
     };
-
-    const toggleDropdown = (dropdownName) => {
-        setActiveDropdown(activeDropdown === dropdownName ? null : dropdownName);
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') closeAllMenus();
     };
-
-    const closeAllMenus = () => {
-        setIsMobileMenuOpen(false);
-        setActiveDropdown(null);
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
     };
+  }, []);
 
-    // Throttle utility function
-    const throttle = (func, limit) => {
-        let inThrottle;
-        return function (...args) {
-            if (!inThrottle) {
-                func.apply(this, args);
-                inThrottle = true;
-                setTimeout(() => (inThrottle = false), limit);
-            }
-        };
-    };
+  // Lock page scroll while the mobile menu is open
+  useEffect(() => {
+    document.body.classList.toggle(styles.scrollLock, isMobileMenuOpen);
+    return () => document.body.classList.remove(styles.scrollLock);
+  }, [isMobileMenuOpen]);
 
-    // Helper function to check if a service route is active
-    const isServiceActive = (path) => {
-        return location.pathname === path || location.pathname.startsWith(path + '/');
-    };
+  const toggleDropdown = (name) =>
+    setActiveDropdown((current) => (current === name ? null : name));
 
-    const servicesDropdown = {
-        hidden: {
-            opacity: 0,
-            y: -10,
-            scale: 0.95,
-        },
-        visible: {
-            opacity: 1,
-            y: 0,
-            scale: 1,
-            transition: {
-                duration: 0.2,
-                ease: "easeOut",
-            },
-        },
-        exit: {
-            opacity: 0,
-            y: -10,
-            scale: 0.95,
-            transition: {
-                duration: 0.15,
-                ease: "easeIn",
-            },
-        },
-    };
+  return (
+    <MotionConfig reducedMotion="user">
+      <header
+        ref={headerRef}
+        className={`${styles.header} ${hasScrolled ? styles.scrolled : ''}`}
+        id="header"
+      >
+        <div className={styles.header__container}>
+          <Link
+            to="/"
+            className={styles.header__logo}
+            aria-label="Ant Cyber Engineering Home"
+          >
+            <img src={logo} alt="Ant Cyber Engineering logo" />
+          </Link>
 
-    const mobileMenuVariants = {
-        hidden: {
-            opacity: 0,
-        },
-        visible: {
-            opacity: 1,
-            transition: {
-                duration: 0.3,
-                ease: "easeOut",
-            },
-        },
-        exit: {
-            opacity: 0,
-            transition: {
-                duration: 0.2,
-                ease: "easeIn",
-            },
-        },
-    };
+          <nav className={styles.header__nav} aria-label="Main Navigation">
+            <ul className={styles.header__navList}>
+              <li className={styles.header__navItem}>
+                <button
+                  type="button"
+                  className={`${styles.header__navLink} ${
+                    isServiceActive ? styles.activeLink : ''
+                  } ${activeDropdown === 'services' ? styles.isOpen : ''}`}
+                  aria-expanded={activeDropdown === 'services'}
+                  aria-haspopup="true"
+                  aria-controls="services-menu"
+                  onClick={() => toggleDropdown('services')}
+                >
+                  {isServiceActive && <NavIndicator />}
+                  <span>Services</span>
+                  <motion.span
+                    className={styles.chevron}
+                    animate={{ rotate: activeDropdown === 'services' ? 180 : 0 }}
+                    transition={{ duration: 0.25, ease: EASE }}
+                  >
+                    <FaChevronDown className={styles.header__dropdownIcon} />
+                  </motion.span>
+                </button>
 
-    const mobileNavVariants = {
-        hidden: {
-            x: "100%",
-        },
-        visible: {
-            x: 0,
-            transition: {
-                duration: 0.3,
-                ease: "easeOut",
-            },
-        },
-        exit: {
-            x: "100%",
-            transition: {
-                duration: 0.2,
-                ease: "easeIn",
-            },
-        },
-    };
+                <AnimatePresence>
+                  {activeDropdown === 'services' && (
+                    <motion.ul
+                      id="services-menu"
+                      className={styles.header__dropdown}
+                      variants={dropdownVariants}
+                      initial="hidden"
+                      animate="visible"
+                      exit="exit"
+                    >
+                      {serviceLinks.map((item) => (
+                        <li key={item.to}>
+                          <NavLink
+                            to={item.to}
+                            end
+                            className={({ isActive }) =>
+                              `${styles.header__dropdownLink} ${
+                                isActive ? styles.activeDropdownLink : ''
+                              }`
+                            }
+                            onClick={closeAllMenus}
+                          >
+                            <span className={styles.dropdownText}>
+                              <span className={styles.dropdownLabel}>{item.label}</span>
+                              <span className={styles.dropdownDesc}>{item.desc}</span>
+                            </span>
+                            <LuArrowRight size={16} className={styles.dropdownArrow} />
+                          </NavLink>
+                        </li>
+                      ))}
+                    </motion.ul>
+                  )}
+                </AnimatePresence>
+              </li>
 
-    const hamburgerVariants = {
-        open: {
-            rotate: 45,
-            y: 8,
-        },
-        closed: {
-            rotate: 0,
-            y: 0,
-        },
-    };
+              {mainLinks.map((link) => (
+                <li key={link.to} className={styles.header__navItem}>
+                  <NavLink
+                    to={link.to}
+                    className={({ isActive }) =>
+                      `${styles.header__navLink} ${isActive ? styles.activeLink : ''}`
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        {isActive && <NavIndicator />}
+                        <span>{link.label}</span>
+                      </>
+                    )}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
 
-    const hamburgerMiddleVariants = {
-        open: {
-            opacity: 0,
-        },
-        closed: {
-            opacity: 1,
-        },
-    };
-
-    const hamburgerBottomVariants = {
-        open: {
-            rotate: -45,
-            y: -8,
-        },
-        closed: {
-            rotate: 0,
-            y: 0,
-        },
-    };
-
-    return (
-        <>
-            <header
-                ref={headerRef}
-                className={`${styles.header} ${hasScrolled ? styles.scrolled : ''}`}
-                id="header"
+          <div className={styles.header_buttons}>
+            <NavLink
+              to="/login"
+              className={({ isActive }) =>
+                `${styles.btn} ${styles.signIn} ${isActive ? styles.activeButton : ''}`
+              }
             >
-                <div className={styles.header__container}>
-                    <Link to="/" className={styles.header__logo} aria-label="Ant Cyber Engineering Home">
-                        <img src={logo} alt="Ant Cyber Engineering logo" />
-                    </Link>
+              Sign in
+            </NavLink>
+            <NavLink
+              to="/contact"
+              className={({ isActive }) =>
+                `${styles.btn} ${styles.contact} ${isActive ? styles.activeButton : ''}`
+              }
+            >
+              <span>Contact us</span>
+              <LuArrowRight size={16} className={styles.btnArrow} />
+            </NavLink>
+          </div>
 
-                    <nav className={styles.header__nav} aria-label="Main Navigation">
-                        <ul className={styles.header__navList}>
-                            <li className={`${styles.header__navItem} ${styles.header__navItemDropdown}`}>
-                                <button
-                                    className={`${styles.header__navLink} ${styles.header__dropdownToggle} ${isServiceActive('/services') ? styles.activeLink : ''
-                                        }`}
-                                    aria-expanded={activeDropdown === 'services'}
-                                    aria-haspopup="true"
-                                    onClick={() => toggleDropdown('services')}
-                                    onKeyDown={(e) => {
-                                        if (e.key === 'Enter' || e.key === ' ') {
-                                            e.preventDefault();
-                                            toggleDropdown('services');
-                                        } else if (e.key === 'Escape' && activeDropdown === 'services') {
-                                            setActiveDropdown(null);
-                                        }
-                                    }}
-                                >
-                                    Services
-                                    <motion.span
-                                        animate={{ rotate: activeDropdown === 'services' ? 180 : 0 }}
-                                        transition={{ duration: 0.2 }}
-                                    >
-                                        <FaChevronDown className={styles.header__dropdownIcon} />
-                                    </motion.span>
-                                </button>
+          <motion.button
+            type="button"
+            className={styles.header__hamburger}
+            aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="mobileMenu"
+            onClick={() => setIsMobileMenuOpen((open) => !open)}
+            whileTap={{ scale: 0.92 }}
+          >
+            <motion.span
+              className={styles.header__hamburgerLine}
+              variants={hamburgerTop}
+              animate={isMobileMenuOpen ? 'open' : 'closed'}
+            />
+            <motion.span
+              className={styles.header__hamburgerLine}
+              variants={hamburgerMid}
+              animate={isMobileMenuOpen ? 'open' : 'closed'}
+            />
+            <motion.span
+              className={styles.header__hamburgerLine}
+              variants={hamburgerBottom}
+              animate={isMobileMenuOpen ? 'open' : 'closed'}
+            />
+          </motion.button>
+        </div>
+      </header>
 
-                                <AnimatePresence>
-                                    {activeDropdown === 'services' && (
-                                        <motion.ul
-                                            className={styles.header__dropdown}
-                                            variants={servicesDropdown}
-                                            initial="hidden"
-                                            animate="visible"
-                                            exit="exit"
-                                        >
-                                            <li>
-                                                <NavLink
-                                                    to="/services"
-                                                    className={({ isActive }) =>
-                                                        `${styles.header__dropdownLink} ${isActive ? styles.activeDropdownLink : ''}`
-                                                    }
-                                                    onClick={closeAllMenus}
-                                                >
-                                                    All Services
-                                                </NavLink>
-                                            </li>
-                                            <li>
-                                                <NavLink
-                                                    to="/services/web-engineering"
-                                                    className={({ isActive }) =>
-                                                        `${styles.header__dropdownLink} ${isActive ? styles.activeDropdownLink : ''}`
-                                                    }
-                                                    onClick={closeAllMenus}
-                                                >
-                                                    Web Development
-                                                </NavLink>
-                                            </li>
-                                            {/* <li>
-                                                <NavLink
-                                                    to="/services"
-                                                    className={({ isActive }) =>
-                                                        `${styles.header__dropdownLink} ${isActive ? styles.activeDropdownLink : ''}`
-                                                    }
-                                                    onClick={closeAllMenus}
-                                                >
-                                                    IT & Automation Helpdesk
-                                                </NavLink>
-                                            </li> */}
-                                            {/* <li>
-                                                <NavLink
-                                                    to="/services"
-                                                    className={({ isActive }) =>
-                                                        `${styles.header__dropdownLink} ${isActive ? styles.activeDropdownLink : ''}`
-                                                    }
-                                                    onClick={closeAllMenus}
-                                                >
-                                                    Automation & Efficiency
-                                                </NavLink>
-                                            </li> */}
-                                            <li>
-                                                <NavLink
-                                                    to="/services/cloud-cybersecurity"
-                                                    className={({ isActive }) =>
-                                                        `${styles.header__dropdownLink} ${isActive ? styles.activeDropdownLink : ''}`
-                                                    }
-                                                    onClick={closeAllMenus}
-                                                >
-                                                    Cloud & Cybersecurity
-                                                </NavLink>
-                                            </li>
-
-                                        </motion.ul>
-                                    )}
-                                </AnimatePresence>
-                            </li>
-
-                            <li className={styles.header__navItem}>
-                                <NavLink
-                                    to="/projects"
-                                    className={({ isActive }) =>
-                                        `${styles.header__navLink} ${isActive ? styles.activeLink : ''}`
-                                    }
-                                >
-                                    Projects
-                                </NavLink>
-                            </li>
-                            <li className={styles.header__navItem}>
-                                <NavLink
-                                    to="/about"
-                                    className={({ isActive }) =>
-                                        `${styles.header__navLink} ${isActive ? styles.activeLink : ''}`
-                                    }
-                                >
-                                    About
-                                </NavLink>
-                            </li>
-                            <li className={styles.header__navItem}>
-                                <NavLink
-                                    to="/contact"
-                                    className={({ isActive }) =>
-                                        `${styles.header__navLink} ${isActive ? styles.activeLink : ''}`
-                                    }
-                                >
-                                    Contact
-                                </NavLink>
-                            </li>
-                        </ul>
-                    </nav>
-
-                    <div className={styles.header_buttons}>
-                        <NavLink
-                            to="/login"
-                            className={({ isActive }) =>
-                                `${styles.btn} ${styles.signIn} ${isActive ? styles.activeButton : ''}`
-                            }
-                        >
-                            Sign In
-                        </NavLink>
-
-                        <NavLink
-                            to="/contact"
-                            className={({ isActive }) =>
-                                `${styles.btn} ${styles.contact} ${isActive ? styles.activeButton : ''}`
-                            }
-                        >
-                            Contact Us
-                        </NavLink>
-                    </div>
-
-                    <motion.button
-                        className={styles.header__hamburger}
-                        aria-label="Toggle menu"
-                        aria-expanded={isMobileMenuOpen}
-                        aria-controls="mobileMenu"
-                        onClick={toggleMobileMenu}
-                        whileTap={{ scale: 0.95 }}
+      {/* Mobile menu */}
+      <AnimatePresence>
+        {isMobileMenuOpen && (
+          <motion.div
+            className={styles.mobileMenu}
+            id="mobileMenu"
+            variants={overlayVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            onClick={closeAllMenus}
+          >
+            <motion.nav
+              className={styles.mobileMenu__nav}
+              aria-label="Mobile Navigation"
+              variants={sheetVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <ul className={styles.mobileMenu__list}>
+                <motion.li className={styles.mobileMenu__group} variants={itemVariants}>
+                  Services
+                </motion.li>
+                {serviceLinks.map((item) => (
+                  <motion.li
+                    key={item.to}
+                    className={styles.mobileMenu__item}
+                    variants={itemVariants}
+                  >
+                    <NavLink
+                      to={item.to}
+                      end
+                      className={({ isActive }) =>
+                        `${styles.mobileMenu__link} ${styles.mobileMenu__sublink} ${
+                          isActive ? styles.activeMobileLink : ''
+                        }`
+                      }
+                      onClick={closeAllMenus}
                     >
-                        <motion.span
-                            className={styles.header__hamburgerLine}
-                            variants={hamburgerVariants}
-                            animate={isMobileMenuOpen ? "open" : "closed"}
-                        />
-                        <motion.span
-                            className={styles.header__hamburgerLine}
-                            variants={hamburgerMiddleVariants}
-                            animate={isMobileMenuOpen ? "open" : "closed"}
-                        />
-                        <motion.span
-                            className={styles.header__hamburgerLine}
-                            variants={hamburgerBottomVariants}
-                            animate={isMobileMenuOpen ? "open" : "closed"}
-                        />
-                    </motion.button>
-                </div>
-            </header>
+                      {item.label}
+                    </NavLink>
+                  </motion.li>
+                ))}
 
-            {/* Mobile Menu Overlay */}
-            <AnimatePresence>
-                {isMobileMenuOpen && (
-                    <motion.div
-                        className={styles.mobileMenu}
-                        id="mobileMenu"
-                        aria-hidden="false"
-                        variants={mobileMenuVariants}
-                        initial="hidden"
-                        animate="visible"
-                        exit="exit"
-                        onClick={closeAllMenus}
+                <motion.li className={styles.mobileMenu__divider} variants={itemVariants} />
+
+                {mainLinks.map((link) => (
+                  <motion.li
+                    key={link.to}
+                    className={styles.mobileMenu__item}
+                    variants={itemVariants}
+                  >
+                    <NavLink
+                      to={link.to}
+                      className={({ isActive }) =>
+                        `${styles.mobileMenu__link} ${
+                          isActive ? styles.activeMobileLink : ''
+                        }`
+                      }
+                      onClick={closeAllMenus}
                     >
-                        <motion.nav
-                            className={styles.mobileMenu__nav}
-                            aria-label="Mobile Navigation"
-                            variants={mobileNavVariants}
-                            initial="hidden"
-                            animate="visible"
-                            exit="exit"
-                        >
-                            <ul className={styles.mobileMenu__list}>
-                                <li className={styles.mobileMenu__item}>
-                                    <NavLink
-                                        to="/services"
-                                        className={({ isActive }) =>
-                                            `${styles.mobileMenu__link} ${isActive ? styles.activeMobileLink : ''}`
-                                        }
-                                        onClick={closeAllMenus}
-                                    >
-                                        All Services
-                                    </NavLink>
-                                </li>
-                                <li className={styles.mobileMenu__item}>
-                                    <NavLink
-                                        to="/services/web-engineering"
-                                        className={({ isActive }) =>
-                                            `${styles.mobileMenu__link} ${isActive ? styles.activeMobileLink : ''}`
-                                        }
-                                        onClick={closeAllMenus}
-                                    >
-                                        Web Development
-                                    </NavLink>
-                                </li>
-                                {/* <li className={styles.mobileMenu__item}>
-                                    <NavLink
-                                        to="/services"
-                                        className={({ isActive }) =>
-                                            `${styles.mobileMenu__link} ${isActive ? styles.activeMobileLink : ''}`
-                                        }
-                                        onClick={closeAllMenus}
-                                    >
-                                        IT & Automation Helpdesk
-                                    </NavLink>
-                                </li> */}
-                                {/* <li className={styles.mobileMenu__item}>
-                                    <NavLink
-                                        to="/services"
-                                        className={({ isActive }) =>
-                                            `${styles.mobileMenu__link} ${isActive ? styles.activeMobileLink : ''}`
-                                        }
-                                        onClick={closeAllMenus}
-                                    >
-                                        Automation & Efficiency
-                                    </NavLink>
-                                </li> */}
-                                <li className={styles.mobileMenu__item}>
-                                    <NavLink
-                                        to="/services/cloud-cybersecurity"
-                                        className={({ isActive }) =>
-                                            `${styles.mobileMenu__link} ${isActive ? styles.activeMobileLink : ''}`
-                                        }
-                                        onClick={closeAllMenus}
-                                    >
-                                        Cloud & Cybersecurity
-                                    </NavLink>
-                                </li>
+                      {link.label}
+                    </NavLink>
+                  </motion.li>
+                ))}
 
-                                <li className={styles.mobileMenu__item}>
-                                    <NavLink
-                                        to="/projects"
-                                        className={({ isActive }) =>
-                                            `${styles.mobileMenu__link} ${isActive ? styles.activeMobileLink : ''}`
-                                        }
-                                        onClick={closeAllMenus}
-                                    >
-                                        Projects
-                                    </NavLink>
-                                </li>
-                                <li className={styles.mobileMenu__item}>
-                                    <NavLink
-                                        to="/about"
-                                        className={({ isActive }) =>
-                                            `${styles.mobileMenu__link} ${isActive ? styles.activeMobileLink : ''}`
-                                        }
-                                        onClick={closeAllMenus}
-                                    >
-                                        About
-                                    </NavLink>
-                                </li>
-                                <li className={styles.mobileMenu__item}>
-                                    <NavLink
-                                        to="/contact"
-                                        className={({ isActive }) =>
-                                            `${styles.mobileMenu__link} ${isActive ? styles.activeMobileLink : ''}`
-                                        }
-                                        onClick={closeAllMenus}
-                                    >
-                                        Contact
-                                    </NavLink>
-                                </li>
-                                <li className={styles.mobileMenu__item}>
-                                    <NavLink
-                                        to="/login"
-                                        className={({ isActive }) =>
-                                            `${styles.mobileMenu__cta} ${styles.btn} ${styles.btnSecondary} ${isActive ? styles.activeMobileButton : ''}`
-                                        }
-                                        onClick={closeAllMenus}
-                                    >
-                                        Sign In
-                                    </NavLink>
-                                </li>
-                                <li className={styles.mobileMenu__item}>
-                                    <NavLink
-                                        to="/contact"
-                                        className={`${styles.btn} ${styles.btnPrimary} ${styles.mobileMenu__cta}`}
-                                        onClick={closeAllMenus}
-                                    >
-                                        Contact Us
-                                    </NavLink>
-                                </li>
-                            </ul>
-                        </motion.nav>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-        </>
-    );
+                <motion.li
+                  className={`${styles.mobileMenu__item} ${styles.mobileMenu__actions}`}
+                  variants={itemVariants}
+                >
+                  <NavLink
+                    to="/login"
+                    className={`${styles.btn} ${styles.signIn} ${styles.mobileMenu__cta}`}
+                    onClick={closeAllMenus}
+                  >
+                    Sign in
+                  </NavLink>
+                  <NavLink
+                    to="/contact"
+                    className={`${styles.btn} ${styles.contact} ${styles.mobileMenu__cta}`}
+                    onClick={closeAllMenus}
+                  >
+                    <span>Contact us</span>
+                    <LuArrowRight size={16} className={styles.btnArrow} />
+                  </NavLink>
+                </motion.li>
+              </ul>
+            </motion.nav>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </MotionConfig>
+  );
 };
 
 export default Header;

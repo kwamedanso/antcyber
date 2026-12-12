@@ -1,7 +1,7 @@
 // pages/auth/SetPassword.jsx
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, MotionConfig } from 'framer-motion';
 import { z } from 'zod';
 import { toast, Toaster } from 'sonner';
 import { FiCheck, FiX } from 'react-icons/fi';
@@ -131,146 +131,156 @@ const SetPassword = () => {
   // No token in URL — dead-end. Show a friendly redirect instead of a form.
   if (!token) {
     return (
-      <div className={styles.pageWrapper}>
+      <MotionConfig reducedMotion="user">
         <Header />
-        <Toaster position="top-right" richColors />
-        <div className={styles.loginContainer}>
-          <div className={styles.backgroundEffects}>
-            <div className={styles.bgBlob1}></div>
-            <div className={styles.bgBlob2}></div>
+
+        <div className={styles.pageWrapper}>
+          <div className={styles.loginContainer}>
+            <div className={styles.heroBackdropGrid} aria-hidden="true" />
+            <div className={styles.heroGlow} aria-hidden="true" />
+            <div className={styles.heroGlowAlt} aria-hidden="true" />
+
+            <motion.div
+              className={styles.formWrapper}
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <div className={styles.heroPill}>
+                <span className={styles.heroPillDot} />
+                <span>Invalid Link</span>
+              </div>
+
+              <div className={styles.headerSection}>
+                <h1 className={styles.title}>Link is invalid</h1>
+                <p className={styles.subtitle}>
+                  This page needs a valid setup link. Please open the link from
+                  your welcome email, or request a new one.
+                </p>
+              </div>
+
+              <Link to="/forgot-password" className={styles.primaryLink}>
+                Request a new link
+              </Link>
+            </motion.div>
           </div>
-          <motion.div
-            className={styles.formWrapper}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          >
-            <div className={styles.headerSection}>
-              <h1 className={styles.title}>Link is invalid</h1>
-              <p className={styles.subtitle}>
-                This page needs a valid setup link. Please open the link from
-                your welcome email, or request a new one.
-              </p>
-            </div>
-            <Link to="/forgot-password" className={styles.primaryLink}>
-              Request a new link
-            </Link>
-          </motion.div>
         </div>
-      </div>
+
+        <Toaster position="top-right" richColors />
+      </MotionConfig>
     );
   }
 
   return (
-    <div className={styles.pageWrapper}>
+    <MotionConfig reducedMotion="user">
       <Header />
-      <Toaster position="top-right" richColors />
 
-      <div className={styles.loginContainer}>
-        <div className={styles.backgroundEffects}>
-          <div className={styles.bgBlob1}></div>
-          <div className={styles.bgBlob2}></div>
-        </div>
+      <div className={styles.pageWrapper}>
+        <div className={styles.loginContainer}>
+          <div className={styles.heroBackdropGrid} aria-hidden="true" />
+          <div className={styles.heroGlow} aria-hidden="true" />
+          <div className={styles.heroGlowAlt} aria-hidden="true" />
 
-        <motion.div
-          className={styles.formWrapper}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        >
-          <div className={styles.logoSection}>
-            <div className={styles.logo}>
-              <div className={styles.logoIcon}></div>
+          <motion.div
+            className={styles.formWrapper}
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <div className={styles.heroPill}>
+              <span className={styles.heroPillDot} />
+              <span>Account Setup</span>
             </div>
-            <span className={styles.logoText}>ANT CYBER</span>
-          </div>
 
-          <div className={styles.headerSection}>
-            <h1 className={styles.title}>Set your password</h1>
-            <p className={styles.subtitle}>
-              Create a secure password to activate your portal access.
+            <div className={styles.headerSection}>
+              <h1 className={styles.title}>Set your password</h1>
+              <p className={styles.subtitle}>
+                Create a secure password to activate your portal access.
+              </p>
+            </div>
+
+            <form className={styles.form} onSubmit={handleSubmit} noValidate>
+              <div className={styles.inputGroup}>
+                <PasswordInput
+                  label="New Password"
+                  name="password"
+                  placeholder="••••••••"
+                  value={formData.password}
+                  onChange={(e) =>
+                    setFormData({ ...formData, password: e.target.value })
+                  }
+                  style={{
+                    fontSize: '16px',
+                    borderColor: errors.password ? '#e11d48' : '#d3d3d3',
+                  }}
+                />
+                {errors.password && (
+                  <span className={styles.errorText}>{errors.password}</span>
+                )}
+
+                {/* Live rule checklist */}
+                <ul className={styles.rules}>
+                  {ruleStatus.map((rule) => (
+                    <li
+                      key={rule.id}
+                      className={
+                        rule.passed ? styles.rulePassed : styles.rulePending
+                      }
+                    >
+                      {rule.passed ? (
+                        <FiCheck size={14} />
+                      ) : (
+                        <FiX size={14} />
+                      )}
+                      <span>{rule.label}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className={styles.inputGroup}>
+                <PasswordInput
+                  label="Confirm Password"
+                  name="confirmPassword"
+                  placeholder="••••••••"
+                  value={formData.confirmPassword}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      confirmPassword: e.target.value,
+                    })
+                  }
+                  style={{
+                    fontSize: '16px',
+                    borderColor: errors.confirmPassword
+                      ? '#e11d48'
+                      : '#d3d3d3',
+                  }}
+                />
+                {errors.confirmPassword && (
+                  <span className={styles.errorText}>
+                    {errors.confirmPassword}
+                  </span>
+                )}
+              </div>
+
+              <Button type="submit" isLoading={isPending}>
+                Set Password
+              </Button>
+            </form>
+
+            <p className={styles.footerText}>
+              Already set?{' '}
+              <Link to="/login" className={styles.footerLink}>
+                Go to login
+              </Link>
             </p>
-          </div>
-
-          <form className={styles.form} onSubmit={handleSubmit} noValidate>
-            <div className={styles.inputGroup}>
-              <PasswordInput
-                label="New Password"
-                name="password"
-                placeholder="••••••••"
-                value={formData.password}
-                onChange={(e) =>
-                  setFormData({ ...formData, password: e.target.value })
-                }
-                style={{
-                  fontSize: '16px',
-                  borderColor: errors.password ? '#e11d48' : '#d3d3d3',
-                }}
-              />
-              {errors.password && (
-                <span className={styles.errorText}>{errors.password}</span>
-              )}
-
-              {/* Live rule checklist */}
-              <ul className={styles.rules}>
-                {ruleStatus.map((rule) => (
-                  <li
-                    key={rule.id}
-                    className={
-                      rule.passed ? styles.rulePassed : styles.rulePending
-                    }
-                  >
-                    {rule.passed ? (
-                      <FiCheck size={14} />
-                    ) : (
-                      <FiX size={14} />
-                    )}
-                    <span>{rule.label}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className={styles.inputGroup}>
-              <PasswordInput
-                label="Confirm Password"
-                name="confirmPassword"
-                placeholder="••••••••"
-                value={formData.confirmPassword}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    confirmPassword: e.target.value,
-                  })
-                }
-                style={{
-                  fontSize: '16px',
-                  borderColor: errors.confirmPassword
-                    ? '#e11d48'
-                    : '#d3d3d3',
-                }}
-              />
-              {errors.confirmPassword && (
-                <span className={styles.errorText}>
-                  {errors.confirmPassword}
-                </span>
-              )}
-            </div>
-
-            <Button type="submit" isLoading={isPending}>
-              Set Password
-            </Button>
-          </form>
-
-          <p className={styles.footerText}>
-            Already set?{' '}
-            <Link to="/login" className={styles.footerLink}>
-              Go to login
-            </Link>
-          </p>
-        </motion.div>
+          </motion.div>
+        </div>
       </div>
-    </div>
+
+      <Toaster position="top-right" richColors />
+    </MotionConfig>
   );
 };
 

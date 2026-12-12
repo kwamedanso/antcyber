@@ -1,7 +1,7 @@
 // pages/auth/ForcedChangePassword.jsx
 import React, { useEffect, useMemo } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, MotionConfig } from 'framer-motion';
 import { z } from 'zod';
 import { toast, Toaster } from 'sonner';
 import { FiCheck, FiX, FiLock } from 'react-icons/fi';
@@ -50,7 +50,7 @@ const ForcedChangePassword = () => {
 
   useEffect(() => {
     document.title = 'Set New Password | Ant Cyber Portal';
-    
+
     // If the user navigates here directly without logging in first, kick them back
     if (!email || !oldPassword) {
       toast.error('Please log in first to change your password.');
@@ -125,104 +125,109 @@ const ForcedChangePassword = () => {
   };
 
   return (
-    <div className={styles.pageWrapper}>
+    <MotionConfig reducedMotion="user">
       <Header />
-      <Toaster position="top-right" richColors />
 
-      <div className={styles.loginContainer}>
-        <div className={styles.backgroundEffects}>
-          <div className={styles.bgBlob1}></div>
-          <div className={styles.bgBlob2}></div>
-        </div>
+      <div className={styles.pageWrapper}>
+        <div className={styles.loginContainer}>
+          {/* Ambient background (shared hero treatment) */}
+          <div className={styles.heroBackdropGrid} aria-hidden="true" />
+          <div className={styles.heroGlow} aria-hidden="true" />
+          <div className={styles.heroGlowAlt} aria-hidden="true" />
 
-        <motion.div
-          className={styles.formWrapper}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        >
-          {/* <div className={styles.logoSection}>
-            <div className={styles.logo}>
-              <div className={styles.logoIcon}></div>
+          <motion.div
+            className={styles.formWrapper}
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <div className={styles.heroPill}>
+              <span className={styles.heroPillDot} />
+              <span>Security Update</span>
             </div>
-            <span className={styles.logoText}>ANT CYBER</span>
-          </div> */}
 
-          <div className={styles.headerSection}>
-            <div className={styles.iconWrapper}>
-              <FiLock size={24} />
+            <div className={styles.headerSection}>
+              <div className={styles.iconWrapper}>
+                <FiLock size={22} />
+              </div>
+              <h1 className={styles.title}>Update Password</h1>
+              <p className={styles.subtitle}>
+                For security reasons, you must change your default password
+                before continuing.
+              </p>
             </div>
-            <h1 className={styles.title}>Update Password</h1>
-            <p className={styles.subtitle}>
-              For security reasons, you must change your default password before continuing.
+
+            <form className={styles.form} onSubmit={handleSubmit} noValidate>
+              <div className={styles.inputGroup}>
+                <PasswordInput
+                  label="New Password"
+                  name="newPassword"
+                  placeholder="••••••••"
+                  value={formData.newPassword}
+                  onChange={(e) =>
+                    setFormData({ ...formData, newPassword: e.target.value })
+                  }
+                  style={{
+                    fontSize: '16px',
+                    borderColor: errors.newPassword ? '#e11d48' : '#d3d3d3',
+                  }}
+                />
+                {errors.newPassword && (
+                  <span className={styles.errorText}>{errors.newPassword}</span>
+                )}
+
+                {/* Live rule checklist */}
+                <ul className={styles.rules}>
+                  {ruleStatus.map((rule) => (
+                    <li
+                      key={rule.id}
+                      className={
+                        rule.passed ? styles.rulePassed : styles.rulePending
+                      }
+                    >
+                      {rule.passed ? <FiCheck size={14} /> : <FiX size={14} />}
+                      <span>{rule.label}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className={styles.inputGroup}>
+                <PasswordInput
+                  label="Confirm New Password"
+                  name="confirmPassword"
+                  placeholder="••••••••"
+                  value={formData.confirmPassword}
+                  onChange={(e) =>
+                    setFormData({ ...formData, confirmPassword: e.target.value })
+                  }
+                  style={{
+                    fontSize: '16px',
+                    borderColor: errors.confirmPassword ? '#e11d48' : '#d3d3d3',
+                  }}
+                />
+                {errors.confirmPassword && (
+                  <span className={styles.errorText}>
+                    {errors.confirmPassword}
+                  </span>
+                )}
+              </div>
+
+              <Button type="submit" isLoading={isPending}>
+                Update Password
+              </Button>
+            </form>
+
+            <p className={styles.footerText}>
+              <Link to="/login" className={styles.footerLink}>
+                Back to login
+              </Link>
             </p>
-          </div>
-
-          <form className={styles.form} onSubmit={handleSubmit} noValidate>
-            <div className={styles.inputGroup}>
-              <PasswordInput
-                label="New Password"
-                name="newPassword"
-                placeholder="••••••••"
-                value={formData.newPassword}
-                onChange={(e) =>
-                  setFormData({ ...formData, newPassword: e.target.value })
-                }
-                style={{
-                  fontSize: '16px',
-                  borderColor: errors.newPassword ? '#e11d48' : '#d3d3d3',
-                }}
-              />
-              {errors.newPassword && (
-                <span className={styles.errorText}>{errors.newPassword}</span>
-              )}
-
-              {/* Live rule checklist */}
-              <ul className={styles.rules}>
-                {ruleStatus.map((rule) => (
-                  <li
-                    key={rule.id}
-                    className={rule.passed ? styles.rulePassed : styles.rulePending}
-                  >
-                    {rule.passed ? <FiCheck size={14} /> : <FiX size={14} />}
-                    <span>{rule.label}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className={styles.inputGroup}>
-              <PasswordInput
-                label="Confirm New Password"
-                name="confirmPassword"
-                placeholder="••••••••"
-                value={formData.confirmPassword}
-                onChange={(e) =>
-                  setFormData({ ...formData, confirmPassword: e.target.value })
-                }
-                style={{
-                  fontSize: '16px',
-                  borderColor: errors.confirmPassword ? '#e11d48' : '#d3d3d3',
-                }}
-              />
-              {errors.confirmPassword && (
-                <span className={styles.errorText}>{errors.confirmPassword}</span>
-              )}
-            </div>
-
-            <Button type="submit" isLoading={isPending}>
-              Update Password
-            </Button>
-          </form>
-
-          <p className={styles.footerText}>
-            <Link to="/login" className={styles.footerLink}>
-              Back to login
-            </Link>
-          </p>
-        </motion.div>
+          </motion.div>
+        </div>
       </div>
-    </div>
+      <Toaster position="top-right" richColors />
+    </MotionConfig>
   );
 };
 

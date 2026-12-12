@@ -1,165 +1,213 @@
 import React, { useState, useEffect } from 'react';
-import { motion, useAnimation, useInView } from 'framer-motion';
+import {
+  motion,
+  AnimatePresence,
+  MotionConfig,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'framer-motion';
 import {
   LuMail,
   LuPhone,
   LuMapPin,
   LuSend,
   LuCheck,
-  LuGlobe
+  LuGlobe,
+  LuLoader,
+  LuRotateCcw,
 } from 'react-icons/lu';
 import styles from '../public/styles/Contact.module.css';
 import Footer from '../../components/Footer';
 import Header from '../../components/Header';
 
+/* ---------- Motion presets ---------- */
+const EASE = [0.16, 1, 0.3, 1];
+const VIEWPORT = { once: true, amount: 0.2 };
+
+const fadeInUp = {
+  hidden: { opacity: 0, y: 28 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: EASE } },
+};
+
+const stagger = (gap = 0.1, delay = 0.1) => ({
+  hidden: {},
+  visible: { transition: { staggerChildren: gap, delayChildren: delay } },
+});
+
+const cardVariants = {
+  hidden: { opacity: 0, y: 32, scale: 0.97 },
+  visible: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.65, ease: EASE } },
+};
+
+const wordReveal = {
+  hidden: { y: '110%' },
+  visible: { y: 0, transition: { duration: 0.9, ease: EASE } },
+};
+
+const spotlight = (e) => {
+  const rect = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+  e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+};
+
+const Reveal = ({ children, className, delay = 0 }) => (
+  <motion.div
+    className={className}
+    variants={fadeInUp}
+    initial="hidden"
+    whileInView="visible"
+    viewport={VIEWPORT}
+    transition={delay ? { delay } : undefined}
+  >
+    {children}
+  </motion.div>
+);
+
+/* ---------- Content ---------- */
+const INITIAL_FORM = {
+  fullName: '',
+  email: '',
+  serviceInterest: 'AI Orchestration',
+  message: '',
+};
+
+const contactMethods = [
+  {
+    icon: LuMail,
+    tone: 'accent',
+    title: 'Email us',
+    description: 'Our team typically responds within 24 hours.',
+    contact: 'info@antcyberengineering.com',
+    link: 'mailto:info@antcyberengineering.com',
+  },
+  {
+    icon: LuPhone,
+    tone: 'dark',
+    title: 'Call us',
+    description: 'Mon-Fri from 9am to 6pm.',
+    contact: '+233 241 859 942',
+    link: 'tel:+233241859942',
+  },
+  {
+    icon: LuMapPin,
+    tone: 'light',
+    title: 'Global presence',
+    description: 'Supporting organizations across Africa and the United Kingdom.',
+    contact: null,
+    link: null,
+  },
+];
+
+const serviceOptions = [
+  'AI Orchestration',
+  'EdTech Solutions',
+  'HealthTech CPD',
+  'Cybersecurity Audit',
+  'Other / General Inquiry',
+];
+
+const locations = ['Accra, GH', 'London, UK', 'Washington, US'];
+
 const Contact = () => {
-  const [formData, setFormData] = useState({
-    fullName: '',
-    email: '',
-    serviceInterest: 'AI Orchestration',
-    message: ''
-  });
+  const [formData, setFormData] = useState(INITIAL_FORM);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
+  const { scrollYProgress, scrollY } = useScroll();
+  const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 28, mass: 0.4 });
+  const glowY = useTransform(scrollY, [0, 700], [0, 140]);
+
   useEffect(() => {
-    document.title = "Contact Us | Ant Cyber Engineering Limited";
+    document.title = 'Contact Us | Ant Cyber Engineering Limited';
   }, []);
-
-  const fadeInUp = {
-    hidden: { opacity: 0, y: 30 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.22, 1, 0.36, 1] } }
-  };
-
-  const staggerContainer = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1,
-        delayChildren: 0.2
-      }
-    }
-  };
-
-  const cardVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
-    hover: { y: -5, backgroundColor: 'white', boxShadow: '0 15px 30px -10px rgba(0,0,0,0.05)', transition: { duration: 0.3 } }
-  };
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
 
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    // TODO: replace this simulated request with your real API call
+    await new Promise((resolve) => setTimeout(resolve, 1500));
 
     setIsSubmitting(false);
     setIsSubmitted(true);
-
-    // Reset form after 3 seconds
-    setTimeout(() => {
-      setIsSubmitted(false);
-      setFormData({
-        fullName: '',
-        email: '',
-        serviceInterest: 'AI Orchestration',
-        message: ''
-      });
-    }, 3000);
   };
 
-  const contactMethods = [
-    {
-      icon: LuMail,
-      iconBg: 'accent',
-      title: 'Email Us',
-      description: 'Our team typically responds within 24 hours.',
-      contact: 'info@antcybereengineering.com',
-      link: 'mailto:nfo@antcybereengineering.com'
-    },
-    {
-      icon: LuPhone,
-      iconBg: 'dark',
-      title: 'Call Us',
-      description: 'Mon-Fri from 9am to 6pm.',
-      contact: '+233 241 859  942',
-      link: 'tel:+233241859942'
-    },
-    {
-      icon: LuMapPin,
-      iconBg: 'light',
-      title: 'Global Presence',
-      description: 'Supporting organizations across Africa and the United Kingdom.',
-      contact: null,
-      link: null
-    }
-  ];
-
-  const serviceOptions = [
-    'AI Orchestration',
-    'EdTech Solutions',
-    'HealthTech CPD',
-    'Cybersecurity Audit',
-    'Other / General Inquiry'
-  ];
-
-  const locations = ['Accra, GH', 'London, UK', 'Washington, US'];
+  const resetForm = () => {
+    setFormData(INITIAL_FORM);
+    setIsSubmitted(false);
+  };
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <Header />
-      <div className={styles.contact}>
-        {/* Hero Section */}
+      <motion.div className={styles.progressBar} style={{ scaleX: progress }} aria-hidden="true" />
+
+      <main className={styles.contact}>
+        {/* ================= HERO ================= */}
         <section className={styles.hero}>
-          <div className={styles.blobBg}></div>
+          <div className={styles.heroBackdropGrid} aria-hidden="true" />
+          <motion.div className={styles.heroGlow} style={{ y: glowY }} aria-hidden="true" />
+
           <div className={styles.heroContainer}>
             <motion.div
               className={styles.heroContent}
               initial="hidden"
               animate="visible"
-              variants={fadeInUp}
+              variants={stagger(0.12, 0.05)}
             >
-              <span className={styles.heroTag}>Get in Touch</span>
+              <motion.div className={styles.heroPill} variants={fadeInUp}>
+                <span className={styles.heroPillDot} />
+                <span>Get in touch</span>
+              </motion.div>
+
               <h1 className={styles.heroTitle}>
-                Let's build the <br /><span className={styles.italicText}>future together.</span>
+                <span className={styles.titleLine}>
+                  <motion.span variants={wordReveal}>Let's build the</motion.span>
+                </span>
+                <span className={styles.titleLine}>
+                  <motion.span className={styles.heroTitleAccent} variants={wordReveal}>
+                    future together.
+                  </motion.span>
+                </span>
               </h1>
-              <p className={styles.heroSubtitle}>
-                Have a project in mind or want to learn more about our AI solutions? Our team is ready to discuss how we can support your organization's digital journey.
-              </p>
+
+              <motion.p className={styles.heroSubtitle} variants={fadeInUp}>
+                Have a project in mind or want to learn more about our AI solutions? Our team is
+                ready to discuss how we can support your organization's digital journey.
+              </motion.p>
             </motion.div>
           </div>
         </section>
 
-        {/* Main Contact Section */}
+        {/* ================= CONTACT ================= */}
         <section className={styles.contactSection}>
           <div className={styles.container}>
             <div className={styles.contactGrid}>
-              {/* Contact Information */}
+              {/* Contact methods */}
               <motion.div
-                className={styles.contactInfo}
+                className={styles.contactMethods}
                 initial="hidden"
                 whileInView="visible"
-                viewport={{ once: true, threshold: 0.1 }}
-                variants={staggerContainer}
+                viewport={VIEWPORT}
+                variants={stagger(0.12, 0.05)}
               >
-                <div className={styles.contactMethods}>
-                  {contactMethods.map((method, index) => (
-                    <motion.div
-                      key={index}
-                      className={`${styles.contactMethodCard} ${styles[`methodCard${index}`]}`}
-                      variants={cardVariants}
-                      whileHover="hover"
-                    >
-                      <div className={`${styles.methodIcon} ${styles[`iconBg${method.iconBg}`]}`}>
-                        <method.icon size={24} />
-                      </div>
+                {contactMethods.map((method) => (
+                  <motion.div
+                    key={method.title}
+                    className={styles.contactMethodCard}
+                    variants={cardVariants}
+                    onMouseMove={spotlight}
+                  >
+                    <div className={`${styles.methodIcon} ${styles[`tone_${method.tone}`]}`}>
+                      <method.icon size={22} />
+                    </div>
+                    <div className={styles.methodBody}>
                       <h3 className={styles.methodTitle}>{method.title}</h3>
                       <p className={styles.methodDescription}>{method.description}</p>
                       {method.contact && (
@@ -167,147 +215,205 @@ const Contact = () => {
                           {method.contact}
                         </a>
                       )}
-                    </motion.div>
-                  ))}
-                </div>
+                    </div>
+                  </motion.div>
+                ))}
               </motion.div>
 
-              {/* Contact Form */}
-              <motion.div
-                className={styles.contactFormWrapper}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, threshold: 0.1 }}
-                variants={fadeInUp}
-                transition={{ delay: 0.2 }}
-              >
+              {/* Form */}
+              <Reveal className={styles.contactFormWrapper} delay={0.15}>
                 <div className={styles.formContainer}>
-                  <form onSubmit={handleSubmit} className={styles.form}>
-                    <div className={styles.formRow}>
-                      <div className={styles.formGroup}>
-                        <label className={styles.formLabel}>Full Name</label>
-                        <input
-                          type="text"
-                          name="fullName"
-                          value={formData.fullName}
-                          onChange={handleInputChange}
-                          placeholder="John Doe"
-                          className={styles.formInput}
-                          required
-                        />
-                      </div>
-                      <div className={styles.formGroup}>
-                        <label className={styles.formLabel}>Email Address</label>
-                        <input
-                          type="email"
-                          name="email"
-                          value={formData.email}
-                          onChange={handleInputChange}
-                          placeholder="john@company.com"
-                          className={styles.formInput}
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    <div className={styles.formGroup}>
-                      <label className={styles.formLabel}>Service of Interest</label>
-                      <select
-                        name="serviceInterest"
-                        value={formData.serviceInterest}
-                        onChange={handleInputChange}
-                        className={styles.formSelect}
+                  <AnimatePresence mode="wait" initial={false}>
+                    {isSubmitted ? (
+                      <motion.div
+                        key="success"
+                        className={styles.success}
+                        role="status"
+                        initial={{ opacity: 0, y: 16 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -16 }}
+                        transition={{ duration: 0.45, ease: EASE }}
                       >
-                        {serviceOptions.map(option => (
-                          <option key={option} value={option}>{option}</option>
-                        ))}
-                      </select>
-                    </div>
+                        <motion.div
+                          className={styles.successIcon}
+                          initial={{ scale: 0, rotate: -30 }}
+                          animate={{ scale: 1, rotate: 0 }}
+                          transition={{ type: 'spring', stiffness: 260, damping: 16, delay: 0.15 }}
+                        >
+                          <LuCheck size={34} />
+                        </motion.div>
+                        <h2 className={styles.successTitle}>Message sent</h2>
+                        <p className={styles.successText}>
+                          Thanks{formData.fullName ? `, ${formData.fullName.split(' ')[0]}` : ''}.
+                          We'll reply to {formData.email || 'your email'} within 24 hours.
+                        </p>
+                        <button type="button" className={styles.resetButton} onClick={resetForm}>
+                          <LuRotateCcw size={16} />
+                          <span>Send another message</span>
+                        </button>
+                      </motion.div>
+                    ) : (
+                      <motion.form
+                        key="form"
+                        onSubmit={handleSubmit}
+                        className={styles.form}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.25 }}
+                      >
+                        <div className={styles.formRow}>
+                          <div className={styles.formGroup}>
+                            <label htmlFor="fullName" className={styles.formLabel}>
+                              Full name
+                            </label>
+                            <input
+                              id="fullName"
+                              type="text"
+                              name="fullName"
+                              autoComplete="name"
+                              value={formData.fullName}
+                              onChange={handleInputChange}
+                              placeholder="John Doe"
+                              className={styles.formInput}
+                              required
+                            />
+                          </div>
+                          <div className={styles.formGroup}>
+                            <label htmlFor="email" className={styles.formLabel}>
+                              Email address
+                            </label>
+                            <input
+                              id="email"
+                              type="email"
+                              name="email"
+                              autoComplete="email"
+                              value={formData.email}
+                              onChange={handleInputChange}
+                              placeholder="john@company.com"
+                              className={styles.formInput}
+                              required
+                            />
+                          </div>
+                        </div>
 
-                    <div className={styles.formGroup}>
-                      <label className={styles.formLabel}>Message</label>
-                      <textarea
-                        name="message"
-                        value={formData.message}
-                        onChange={handleInputChange}
-                        placeholder="Tell us about your project or inquiry..."
-                        rows="5"
-                        className={styles.formTextarea}
-                        required
-                      ></textarea>
-                    </div>
+                        <div className={styles.formGroup}>
+                          <label htmlFor="serviceInterest" className={styles.formLabel}>
+                            Service of interest
+                          </label>
+                          <select
+                            id="serviceInterest"
+                            name="serviceInterest"
+                            value={formData.serviceInterest}
+                            onChange={handleInputChange}
+                            className={styles.formSelect}
+                          >
+                            {serviceOptions.map((option) => (
+                              <option key={option} value={option}>
+                                {option}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
 
-                    <button
-                      type="submit"
-                      className={`${styles.submitButton} ${isSubmitted ? styles.submitted : ''}`}
-                      disabled={isSubmitting}
-                    >
-                      {isSubmitting ? (
-                        'Sending...'
-                      ) : isSubmitted ? (
-                        <>
-                          Message Sent! <LuCheck size={16} />
-                        </>
-                      ) : (
-                        <>
-                          Send Message <LuSend size={16} />
-                        </>
-                      )}
-                    </button>
-                  </form>
+                        <div className={styles.formGroup}>
+                          <label htmlFor="message" className={styles.formLabel}>
+                            Message
+                          </label>
+                          <textarea
+                            id="message"
+                            name="message"
+                            value={formData.message}
+                            onChange={handleInputChange}
+                            placeholder="Tell us about your project or inquiry..."
+                            rows={5}
+                            className={styles.formTextarea}
+                            required
+                          />
+                        </div>
+
+                        <button
+                          type="submit"
+                          className={styles.submitButton}
+                          disabled={isSubmitting}
+                          aria-busy={isSubmitting}
+                        >
+                          {isSubmitting ? (
+                            <>
+                              <LuLoader size={18} className={styles.spinner} />
+                              <span>Sending...</span>
+                            </>
+                          ) : (
+                            <>
+                              <span>Send message</span>
+                              <LuSend size={16} className={styles.sendIcon} />
+                            </>
+                          )}
+                        </button>
+                      </motion.form>
+                    )}
+                  </AnimatePresence>
                 </div>
-              </motion.div>
+              </Reveal>
             </div>
           </div>
         </section>
 
-        {/* Map/Region Section */}
+        {/* ================= REGION ================= */}
         <section className={styles.regionSection}>
           <div className={styles.container}>
             <div className={styles.regionGrid}>
-              <motion.div
-                className={styles.regionContent}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, threshold: 0.1 }}
-                variants={fadeInUp}
-              >
+              <Reveal className={styles.regionContent}>
+                <span className={styles.sectionTag}>Where we work</span>
                 <h2 className={styles.regionTitle}>
-                  Serving the <br /><span className={styles.accentText}>Africa-UK</span> corridor.
+                  Serving the Africa-UK corridor.
                 </h2>
                 <p className={styles.regionDescription}>
-                  Our dual-market expertise allows us to bridge the gap between global technology standards and local operational realities. We maintain active support teams ready to assist our partners across time zones.
+                  Our dual-market expertise allows us to bridge the gap between global technology
+                  standards and local operational realities. We maintain active support teams ready
+                  to assist our partners across time zones.
                 </p>
-                <div className={styles.locationTags}>
-                  {locations.map((location, index) => (
-                    <span key={index} className={styles.locationTag}>
+                <ul className={styles.locationTags}>
+                  {locations.map((location) => (
+                    <li key={location} className={styles.locationTag}>
+                      <span className={styles.locationDot} aria-hidden="true" />
                       {location}
-                    </span>
+                    </li>
                   ))}
-                </div>
-              </motion.div>
+                </ul>
+              </Reveal>
 
               <motion.div
                 className={styles.regionVisual}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, threshold: 0.1 }}
-                variants={fadeInUp}
-                transition={{ delay: 0.2 }}
+                initial={{ opacity: 0, scale: 0.94 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={VIEWPORT}
+                transition={{ duration: 0.8, delay: 0.15, ease: EASE }}
+                aria-hidden="true"
               >
                 <div className={styles.globeContainer}>
-                  <LuGlobe size={192} className={styles.globeIcon} />
-                  <div className={styles.globeEmoji}>
-                    <span>🌍</span>
+                  <div className={styles.globeGrid} />
+                  <div className={styles.orbitOuter}>
+                    <span className={styles.orbitDot} />
                   </div>
+                  <div className={styles.orbitInner}>
+                    <span className={styles.orbitDot} />
+                  </div>
+                  <div className={styles.globeCore}>
+                    <LuGlobe size={44} />
+                  </div>
+                  <span className={`${styles.pin} ${styles.pinGh}`}>Accra</span>
+                  <span className={`${styles.pin} ${styles.pinUk}`}>London</span>
+                  <span className={`${styles.pin} ${styles.pinUs}`}>Washington</span>
                 </div>
               </motion.div>
             </div>
           </div>
         </section>
-      </div>
+      </main>
+
       <Footer />
-    </>
+    </MotionConfig>
   );
 };
 

@@ -21,6 +21,12 @@ const Services = lazy(() => import("./pages/public/Services"));
 const Contact = lazy(() => import("./pages/public/Contact"));
 const PublicProjects = lazy(() => import("./pages/public/Projects"));
 const ProjectDetails = lazy(() => import("./pages/public/ProjectDetails"));
+const Terms = lazy(() => import("./pages/public/Terms"));
+const ERPInfrastructure = lazy(() => import("./pages/public/ERPInfrastructure"));
+const AIOrchestration = lazy(() => import("./pages/public/AIOrchestration"));
+const AgriTech = lazy(() => import("./pages/public/AgriTech"));
+const HealthEdTech = lazy(() => import("./pages/public/HealthEdTech"));
+const TechStrategy = lazy(() => import("./pages/public/TechStrategy"));
 const WebEngineering = lazy(() => import("./pages/public/WebEngineering"));
 const CloudCybersecurity = lazy(() => import("./pages/public/CloudCybersecurity"));
 const SetPassword = lazy(() => import("./pages/public/SetPassword"));
@@ -96,6 +102,26 @@ const router = createBrowserRouter([
         element: <CloudCybersecurity />,
       },
       {
+        path: "services/erp-infrastructure",
+        element: <ERPInfrastructure />,
+      },
+      {
+         path: "services/ai",
+        element: <AIOrchestration />,
+      },
+      {
+        path: "services/agritech",
+        element: <AgriTech />,
+      },
+      {
+        path: "services/health-edtech",
+        element: <HealthEdTech />,
+      },
+      {
+        path: "services/tech-strategy",
+        element: <TechStrategy />,
+      },
+      {
         path: "contact",
         element: <Contact />,
       },
@@ -106,6 +132,10 @@ const router = createBrowserRouter([
       {
         path: "projects/:id",
         element: <ProjectDetails />,
+      },
+      {
+        path: "legal/terms",
+        element: <Terms />,
       },
       {
         path: "login",

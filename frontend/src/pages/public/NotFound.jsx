@@ -1,70 +1,57 @@
 import React, { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { 
-  LuArrowLeft, 
-  LuBriefcase, 
-  LuMail,
-} from 'react-icons/lu';
-import { CiHome } from "react-icons/ci";
+import { motion, MotionConfig } from 'framer-motion';
+import { LuArrowLeft, LuBriefcase, LuMail } from 'react-icons/lu';
+import { CiHome } from 'react-icons/ci';
 
 import styles from '../public/styles/NotFound.module.css';
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 
+/* ---------- Motion presets (shared with Home & About) ---------- */
+const EASE = [0.16, 1, 0.3, 1];
+
+const fadeInUp = {
+  hidden: { opacity: 0, y: 28 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: EASE } },
+};
+
+const stagger = (gap = 0.12, delay = 0.15) => ({
+  hidden: {},
+  visible: { transition: { staggerChildren: gap, delayChildren: delay } },
+});
+
+const cardVariants = {
+  hidden: { opacity: 0, y: 24, scale: 0.97 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { duration: 0.6, ease: EASE },
+  },
+};
+
+const spotlight = (e) => {
+  const rect = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+  e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+};
+
 const NotFound = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    document.title = "404 - Page Not Found | Ant Cyber";
+    document.title = '404 - Page Not Found | Ant Cyber';
   }, []);
-
-  const fadeInUp = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { 
-      opacity: 1, 
-      y: 0, 
-      transition: { 
-        duration: 0.8, 
-        ease: [0.16, 1, 0.3, 1] 
-      } 
-    }
-  };
-
-  const staggerContainer = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.15,
-        delayChildren: 0.2
-      }
-    }
-  };
-
-  const bentoItemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { 
-      opacity: 1, 
-      y: 0, 
-      transition: { duration: 0.5 } 
-    },
-    hover: { 
-      y: -5,
-      borderColor: 'var(--primary-accent)',
-      boxShadow: '0 10px 30px rgba(0,0,0,0.04)',
-      transition: { duration: 0.3 }
-    }
-  };
 
   const floatingAnimation = {
     y: [0, -10, 0],
     transition: {
-      duration: 3,
-      ease: "easeInOut",
+      duration: 4,
+      ease: 'easeInOut',
       repeat: Infinity,
-      repeatType: "loop"
-    }
+      repeatType: 'loop',
+    },
   };
 
   const handleGoBack = () => {
@@ -76,97 +63,125 @@ const NotFound = () => {
       icon: LuBriefcase,
       title: 'Services',
       description: 'What we do',
-      path: '/services'
+      path: '/services',
     },
     {
       icon: LuMail,
       title: 'Support',
       description: 'Get in touch',
-      path: '/contact'
-    }
+      path: '/contact',
+    },
   ];
 
   return (
-    <>
-    <Header />
-    <main className={styles.notFound}>
-      {/* Decorative background elements */}
-      <div className={styles.bgDecoration1}></div>
-      <div className={styles.bgDecoration2}></div>
+    <MotionConfig reducedMotion="user">
+      <Header />
 
-      <div className={styles.container}>
-        <div className={styles.content}>
-          {/* Glitch / Error Code Section */}
-          <motion.div 
-            className={styles.glitchWrapper}
-            initial="hidden"
-            animate="visible"
-            variants={fadeInUp}
-          >
-            <h1 className={styles.errorCode}>404</h1>
-            <motion.div 
-              className={styles.errorOverlay}
-              animate={floatingAnimation}
+      <main className={styles.notFound}>
+        {/* Ambient background (shared hero treatment) */}
+        <div className={styles.heroBackdropGrid} aria-hidden="true" />
+        <div className={styles.heroGlow} aria-hidden="true" />
+        <div className={styles.heroGlowAlt} aria-hidden="true" />
+
+        <div className={styles.container}>
+          <div className={styles.content}>
+            {/* Pill */}
+            <motion.div
+              className={styles.heroPill}
+              initial="hidden"
+              animate="visible"
+              variants={fadeInUp}
             >
-              <span className={styles.errorTitle}>Lost in the System.</span>
+              <span className={styles.heroPillDot} />
+              <span>Error 404</span>
             </motion.div>
-          </motion.div>
 
-          <motion.p 
-            className={styles.errorMessage}
-            initial="hidden"
-            animate="visible"
-            variants={fadeInUp}
-            transition={{ delay: 0.2 }}
-          >
-            The page you are looking for has been moved, deleted, or never existed in our digital ecosystem. Let's get you back on track.
-          </motion.p>
-
-          {/* Action Buttons */}
-          <motion.div 
-            className={styles.actionButtons}
-            initial="hidden"
-            animate="visible"
-            variants={staggerContainer}
-          >
-            <motion.div variants={fadeInUp}>
-              <Link to="/" className={styles.primaryButton}>
-                <CiHome size={16} /> Return Home
-              </Link>
-            </motion.div>
-            <motion.div variants={fadeInUp}>
-              <button onClick={handleGoBack} className={styles.secondaryButton}>
-                <LuArrowLeft size={16} /> Go Back
-              </button>
-            </motion.div>
-          </motion.div>
-
-          {/* Quick Navigation Bento */}
-          <motion.div 
-            className={styles.bentoGrid}
-            initial="hidden"
-            animate="visible"
-            variants={staggerContainer}
-          >
-            {quickLinks.map((link, index) => (
+            {/* Ghost 404 with floating overlay title */}
+            <motion.div
+              className={styles.glitchWrapper}
+              initial="hidden"
+              animate="visible"
+              variants={fadeInUp}
+            >
+              <h1 className={styles.errorCode} aria-hidden="true">
+                404
+              </h1>
               <motion.div
-                key={index}
-                variants={bentoItemVariants}
-                whileHover="hover"
+                className={styles.errorOverlay}
+                animate={floatingAnimation}
               >
-                <Link to={link.path} className={styles.bentoItem}>
-                  <link.icon size={24} className={styles.bentoIcon} />
-                  <h3 className={styles.bentoTitle}>{link.title}</h3>
-                  <p className={styles.bentoDescription}>{link.description}</p>
+                <span className={styles.errorTitle}>Lost in the System.</span>
+              </motion.div>
+            </motion.div>
+
+            <motion.p
+              className={styles.errorMessage}
+              initial="hidden"
+              animate="visible"
+              variants={fadeInUp}
+              transition={{ delay: 0.2 }}
+            >
+              The page you&apos;re looking for has been moved, deleted, or
+              never existed in our digital ecosystem. Let&apos;s get you back
+              on track.
+            </motion.p>
+
+            {/* Action buttons */}
+            <motion.div
+              className={styles.actionButtons}
+              initial="hidden"
+              animate="visible"
+              variants={stagger(0.1, 0.3)}
+            >
+              <motion.div variants={fadeInUp}>
+                <Link to="/" className={styles.primaryButton}>
+                  <CiHome size={16} />
+                  Return Home
                 </Link>
               </motion.div>
-            ))}
-          </motion.div>
+              <motion.div variants={fadeInUp}>
+                <button
+                  type="button"
+                  onClick={handleGoBack}
+                  className={styles.secondaryButton}
+                >
+                  <LuArrowLeft size={16} />
+                  Go Back
+                </button>
+              </motion.div>
+            </motion.div>
+
+            {/* Quick Navigation Bento */}
+            <motion.div
+              className={styles.bentoGrid}
+              initial="hidden"
+              animate="visible"
+              variants={stagger(0.1, 0.45)}
+            >
+              {quickLinks.map((link, index) => (
+                <motion.div key={index} variants={cardVariants}>
+                  <Link
+                    to={link.path}
+                    className={styles.bentoItem}
+                    onMouseMove={spotlight}
+                  >
+                    <span className={styles.bentoIconWrap}>
+                      <link.icon size={20} />
+                    </span>
+                    <h3 className={styles.bentoTitle}>{link.title}</h3>
+                    <p className={styles.bentoDescription}>
+                      {link.description}
+                    </p>
+                  </Link>
+                </motion.div>
+              ))}
+            </motion.div>
+          </div>
         </div>
-      </div>
-    </main>
-    <Footer />
-    </>
+      </main>
+
+      <Footer />
+    </MotionConfig>
   );
 };
 

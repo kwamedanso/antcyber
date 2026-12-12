@@ -1,184 +1,202 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { motion, MotionConfig } from 'framer-motion';
 import { FaLinkedin, FaTwitter, FaFacebook, FaInstagram } from 'react-icons/fa';
+import { LuMail, LuPhone, LuArrowUp } from 'react-icons/lu';
 import styles from '../components/styles/Footer.module.css';
-import logo from "../assets/logo.png";
+import logo from '../assets/logo.png';
 
-const Footer = () => {
-    return (
-        <footer className={styles.footer}>
-            <div className={styles.footerMain}>
-                <div className={styles.container}>
-                    <div className={styles.footerGrid}>
-                        {/* Company Info */}
-                        <div className={`${styles.footerColumn} ${styles.footerColumnBrand}`}>
-                            <Link to="/" className={styles.footerLogo} aria-label="Catchnode Home">
-                                <img src={logo} alt="Catchnode logo" />
-                            </Link>
-                            <p className={styles.footerTagline}>Automate. Secure. Simplify.</p>
-                            <p className={styles.footerDescription}>
-                                Operational IT, intelligent automation, and resilient cloud
-                                security for modern teams.
-                            </p>
-                            <div className={styles.footerSocial}>
-                                <a
-                                    href="https://linkedin.com/company/antcyberengineering"
-                                    className={styles.footerSocialLink}
-                                    aria-label="LinkedIn"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                >
-                                    <FaLinkedin size={20} />
-                                </a>
-                                <a
-                                    href="https://twitter.com/antcyberengineering"
-                                    className={styles.footerSocialLink}
-                                    aria-label="Twitter"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                >
-                                    <FaTwitter size={20} />
-                                </a>
-                                <a
-                                    href="https://facebook.com/antcyberengineering"
-                                    className={styles.footerSocialLink}
-                                    aria-label="Facebook"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                >
-                                    <FaFacebook size={20} />
-                                </a>
-                                <a
-                                    href="https://instagram.com/antcyberengineering"
-                                    className={styles.footerSocialLink}
-                                    aria-label="Instagram"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                >
-                                    <FaInstagram size={20} />
-                                </a>
-                            </div>
-                        </div>
+const EASE = [0.16, 1, 0.3, 1];
 
-                        {/* Services Links */}
-                        <div className={styles.footerColumn}>
-                            <h4 className={styles.footerHeading}>Services</h4>
-                            <ul className={styles.footerLinks}>
-                                <li>
-                                    <Link to="/services" className={styles.footerLink}>
-                                        All Services
-                                    </Link>
-                                </li>
-                                <li>
-                                    <Link to="/services/helpdesk" className={styles.footerLink}>
-                                        IT & Automation Helpdesk
-                                    </Link>
-                                </li>
-                                <li>
-                                    <Link to="/services/automation" className={styles.footerLink}>
-                                        Automation & Efficiency
-                                    </Link>
-                                </li>
-                                <li>
-                                    <Link to="/services/cloud" className={styles.footerLink}>
-                                        Cloud & Cybersecurity
-                                    </Link>
-                                </li>
-                                <li>
-                                    <Link to="/services/webdev" className={styles.footerLink}>
-                                        Web Development
-                                    </Link>
-                                </li>
-                            </ul>
-                        </div>
+const socials = [
+  { label: 'LinkedIn', href: 'https://linkedin.com/company/antcyberengineering', icon: FaLinkedin },
+  { label: 'Twitter', href: 'https://twitter.com/antcyberengineering', icon: FaTwitter },
+  { label: 'Facebook', href: 'https://facebook.com/antcyberengineering', icon: FaFacebook },
+  { label: 'Instagram', href: 'https://instagram.com/antcyberengineering', icon: FaInstagram },
+];
 
-                        {/* Company Links */}
-                        <div className={styles.footerColumn}>
-                            <h4 className={styles.footerHeading}>Company</h4>
-                            <ul className={styles.footerLinks}>
-                                <li>
-                                    <Link to="/about" className={styles.footerLink}>
-                                        About Us
-                                    </Link>
-                                </li>
-                                <li>
-                                    <Link to="/projects" className={styles.footerLink}>
-                                        Projects
-                                    </Link>
-                                </li>
-                                {/* <li>
-                                    <Link to="/pricing" className={styles.footerLink}>
-                                        Pricing
-                                    </Link>
-                                </li> */}
-                                {/* <li>
-                                    <Link to="/blog" className={styles.footerLink}>
-                                        Blog
-                                    </Link>
-                                </li> */}
-                                <li>
-                                    <Link to="/contact" className={styles.footerLink}>
-                                        Contact
-                                    </Link>
-                                </li>
-                            </ul>
-                        </div>
+// Service routes match the ones used in the Header
+const serviceLinks = [
+  { to: '/services', label: 'All services' },
+  // { to: '/services/helpdesk', label: 'IT & Automation Helpdesk' },
+  // { to: '/services/automation', label: 'Automation & Efficiency' },
+  { to: '/services/cloud-cybersecurity', label: 'Cloud & cybersecurity' },
+  { to: '/services/web-engineering', label: 'Web development' },
+];
 
-                        {/* Legal Links */}
-                        <div className={styles.footerColumn}>
-                            <h4 className={styles.footerHeading}>Legal</h4>
-                            <ul className={styles.footerLinks}>
-                                <li>
-                                    <Link to="/legal/privacy" className={styles.footerLink}>
-                                        Privacy Policy
-                                    </Link>
-                                </li>
-                                <li>
-                                    <Link to="/legal/terms" className={styles.footerLink}>
-                                        Terms of Service
-                                    </Link>
-                                </li>
-                            </ul>
+const companyLinks = [
+  { to: '/about', label: 'About us' },
+  { to: '/projects', label: 'Projects' },
+  // { to: '/pricing', label: 'Pricing' },
+  // { to: '/blog', label: 'Blog' },
+  { to: '/contact', label: 'Contact' },
+];
 
-                            <h4 className={`${styles.footerHeading} ${styles.footerHeadingMt}`}>
-                                Contact
-                            </h4>
-                            <ul className={styles.footerContact}>
-                                <li>
-                                    <a href="mailto:info@antcybereengineering.com" className={styles.footerLink}>
-                                        info@antcyberengineering.com
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="tel:+233241859942" className={styles.footerLink}>
-                                        GH: +233 241 859 942
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="tel:+447793169550" className={styles.footerLink}>
-                                        UK: +44 7793 169 550
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="tel:+0012672412075" className={styles.footerLink}>
-                                        US: +001 267 241 2075
-                                    </a>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-            </div>
+const legalLinks = [
+  { to: '/legal/privacy', label: 'Privacy policy' },
+  { to: '/legal/terms', label: 'Terms of service' },
+];
 
-            <div className={styles.footerBottom}>
-                <div className={styles.container}>
-                    <p className={styles.footerCopyright}>
-                        &copy; {new Date().getFullYear()} Ant Cyber Engineering Ltd. All rights reserved.
-                    </p>
-                </div>
-            </div>
-        </footer>
-    );
+const phones = [
+  { region: 'GH', display: '+233 241 859 942', href: 'tel:+233241859942' },
+  { region: 'UK', display: '+44 7793 169 550', href: 'tel:+447793169550' },
+  { region: 'US', display: '+001 267 241 2075', href: 'tel:+12672412075' },
+];
+
+const container = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.1, delayChildren: 0.05 } },
 };
+
+const item = {
+  hidden: { opacity: 0, y: 24 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: EASE } },
+};
+
+const scrollToTop = () => {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+};
+
+const Footer = () => (
+  <MotionConfig reducedMotion="user">
+    <footer className={styles.footer}>
+      <div className={styles.glow} aria-hidden="true" />
+      <div className={styles.gridPattern} aria-hidden="true" />
+
+      <div className={styles.footerMain}>
+        <div className={styles.container}>
+          <motion.div
+            className={styles.footerGrid}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.15 }}
+            variants={container}
+          >
+            {/* Brand */}
+            <motion.div
+              className={`${styles.footerColumn} ${styles.footerColumnBrand}`}
+              variants={item}
+            >
+              <Link
+                to="/"
+                className={styles.footerLogo}
+                aria-label="Ant Cyber Engineering Home"
+              >
+                <img src={logo} alt="Ant Cyber Engineering logo" />
+              </Link>
+              <p className={styles.footerTagline}>Automate. Secure. Simplify.</p>
+              <p className={styles.footerDescription}>
+                Operational IT, intelligent automation, and resilient cloud security for
+                modern teams.
+              </p>
+              <div className={styles.footerSocial}>
+                {socials.map(({ label, href, icon: Icon }) => (
+                  <a
+                    key={label}
+                    href={href}
+                    className={styles.footerSocialLink}
+                    aria-label={label}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Icon size={18} />
+                  </a>
+                ))}
+              </div>
+            </motion.div>
+
+            {/* Services */}
+            <motion.nav
+              className={styles.footerColumn}
+              aria-label="Services"
+              variants={item}
+            >
+              <h4 className={styles.footerHeading}>Services</h4>
+              <ul className={styles.footerLinks}>
+                {serviceLinks.map((link) => (
+                  <li key={link.to}>
+                    <Link to={link.to} className={styles.footerLink}>
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </motion.nav>
+
+            {/* Company + Legal */}
+            <motion.div className={styles.footerColumn} variants={item}>
+              <nav aria-label="Company">
+                <h4 className={styles.footerHeading}>Company</h4>
+                <ul className={styles.footerLinks}>
+                  {companyLinks.map((link) => (
+                    <li key={link.to}>
+                      <Link to={link.to} className={styles.footerLink}>
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+
+              <nav aria-label="Legal">
+                <h4 className={`${styles.footerHeading} ${styles.footerHeadingMt}`}>Legal</h4>
+                <ul className={styles.footerLinks}>
+                  {legalLinks.map((link) => (
+                    <li key={link.to}>
+                      <Link to={link.to} className={styles.footerLink}>
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </motion.div>
+
+            {/* Contact */}
+            <motion.div className={styles.footerColumn} variants={item}>
+              <h4 className={styles.footerHeading}>Contact</h4>
+              <ul className={styles.footerContact}>
+                <li>
+                  <a href="mailto:info@antcyberengineering.com" className={styles.contactRow}>
+                    <span className={styles.contactIcon}>
+                      <LuMail size={16} />
+                    </span>
+                    <span className={styles.footerLink}>info@antcyberengineering.com</span>
+                  </a>
+                </li>
+                {phones.map((phone) => (
+                  <li key={phone.region}>
+                    <a href={phone.href} className={styles.contactRow}>
+                      <span className={styles.contactIcon}>
+                        <LuPhone size={16} />
+                      </span>
+                      <span className={styles.footerLink}>
+                        <span className={styles.region}>{phone.region}</span>
+                        {phone.display}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </motion.div>
+          </motion.div>
+        </div>
+      </div>
+
+      <div className={styles.footerBottom}>
+        <div className={`${styles.container} ${styles.bottomInner}`}>
+          <p className={styles.footerCopyright}>
+            &copy; {new Date().getFullYear()} Ant Cyber Engineering Ltd. All rights reserved.
+          </p>
+          <button type="button" className={styles.backToTop} onClick={scrollToTop}>
+            <span>Back to top</span>
+            <LuArrowUp size={16} className={styles.backToTopIcon} />
+          </button>
+        </div>
+      </div>
+    </footer>
+  </MotionConfig>
+);
 
 export default Footer;

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, MotionConfig } from 'framer-motion';
 import { z } from 'zod';
 import { toast, Toaster } from 'sonner';
 import useAuth from '../../hooks/useAuth';
@@ -56,8 +56,6 @@ const Login = () => {
     onError: (error, variables) => {
       const code = error?.response?.data?.code;
 
-      // Forced password change — redirect with the credentials that just
-      // validated so the user doesn't retype them.
       if (code === 'PASSWORD_CHANGE_REQUIRED') {
         toast.info('Please set a new password to continue.', { duration: 4000 });
         navigate('/change-default-password', {
@@ -142,107 +140,107 @@ const Login = () => {
   }
 
   return (
-    <>
-      {/* <Toaster /> */}
+    <MotionConfig reducedMotion="user">
       <Header />
-    <div className={styles.pageWrapper}>
+      <div className={styles.pageWrapper}>
+        <div className={styles.loginContainer}>
+          {/* Ambient background (shared hero treatment) */}
+          <div className={styles.heroBackdropGrid} aria-hidden="true" />
+          <div className={styles.heroGlow} aria-hidden="true" />
+          <div className={styles.heroGlowAlt} aria-hidden="true" />
 
-      <div className={styles.loginContainer}>
-        {/* Ambient background effects */}
-        <div className={styles.backgroundEffects}>
-          <div className={styles.bgBlob1}></div>
-          <div className={styles.bgBlob2}></div>
-        </div>
-
-        <motion.div
-          className={styles.formWrapper}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        >
-
-          {/* Heading */}
-          <div className={styles.headerSection}>
-            <h1 className={styles.title}>Welcome Back.</h1>
-            <p className={styles.subtitle}>
-              Access your institutional dashboard and AI tools.
-            </p>
-          </div>
-
-          <form className={styles.form} onSubmit={handleSubmit} noValidate>
-            {/* Email */}
-            <div className={styles.inputGroup}>
-              <TextInput
-                label="Corporate Email"
-                name="email"
-                type="email"
-                placeholder="name@company.com"
-                value={formData.email}
-                onChange={(e) =>
-                  setFormData({ ...formData, email: e.target.value })
-                }
-                style={{
-                  fontSize: '16px',
-                  borderColor: errors.email ? '#e11d48' : '#d3d3d3',
-                }}
-              />
-              {errors.email && (
-                <span className={styles.errorText}>{errors.email}</span>
-              )}
+          <motion.div
+            className={styles.formWrapper}
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <div className={styles.heroPill}>
+              <span className={styles.heroPillDot} />
+              <span>Secure Access</span>
             </div>
 
-            {/* Password */}
-            <div className={styles.inputGroup}>
-              <PasswordInput
-                label="Password"
-                name="password"
-                placeholder="••••••••"
-                value={formData.password}
-                onChange={(e) =>
-                  setFormData({ ...formData, password: e.target.value })
-                }
-                style={{
-                  fontSize: '16px',
-                  borderColor: errors.password ? '#e11d48' : '#d3d3d3',
-                }}
-              />
-              {errors.password && (
-                <span className={styles.errorText}>{errors.password}</span>
-              )}
+            <div className={styles.headerSection}>
+              <h1 className={styles.title}>Welcome Back.</h1>
+              <p className={styles.subtitle}>
+                Access your institutional dashboard and AI tools.
+              </p>
             </div>
 
-            {/* Remember me + forgot password */}
-            <div className={styles.formOptions}>
-              <CheckboxInput
-                label="Keep me logged in"
-                labelPlacement="left"
-                name="rememberMe"
-                checked={formData.rememberMe}
-                onChange={(e) =>
-                  setFormData({ ...formData, rememberMe: e.target.checked })
-                }
-              />
-              <Link to="/forgot-password" className={styles.forgotLink}>
-                Forgot Password?
+            <form className={styles.form} onSubmit={handleSubmit} noValidate>
+              {/* Email */}
+              <div className={styles.inputGroup}>
+                <TextInput
+                  label="Corporate Email"
+                  name="email"
+                  type="email"
+                  placeholder="name@company.com"
+                  value={formData.email}
+                  onChange={(e) =>
+                    setFormData({ ...formData, email: e.target.value })
+                  }
+                  style={{
+                    fontSize: '16px',
+                    borderColor: errors.email ? '#e11d48' : '#d3d3d3',
+                  }}
+                />
+                {errors.email && (
+                  <span className={styles.errorText}>{errors.email}</span>
+                )}
+              </div>
+
+              {/* Password */}
+              <div className={styles.inputGroup}>
+                <PasswordInput
+                  label="Password"
+                  name="password"
+                  placeholder="••••••••"
+                  value={formData.password}
+                  onChange={(e) =>
+                    setFormData({ ...formData, password: e.target.value })
+                  }
+                  style={{
+                    fontSize: '16px',
+                    borderColor: errors.password ? '#e11d48' : '#d3d3d3',
+                  }}
+                />
+                {errors.password && (
+                  <span className={styles.errorText}>{errors.password}</span>
+                )}
+              </div>
+
+              {/* Remember me + forgot password */}
+              <div className={styles.formOptions}>
+                <CheckboxInput
+                  label="Keep me logged in"
+                  labelPlacement="left"
+                  name="rememberMe"
+                  checked={formData.rememberMe}
+                  onChange={(e) =>
+                    setFormData({ ...formData, rememberMe: e.target.checked })
+                  }
+                />
+                <Link to="/forgot-password" className={styles.forgotLink}>
+                  Forgot Password?
+                </Link>
+              </div>
+
+              <Button type="submit" isLoading={isPending}>
+                Sign In to Portal
+              </Button>
+            </form>
+
+            <p className={styles.footerText}>
+              Don't have access?{' '}
+              <Link to="/contact" className={styles.footerLink}>
+                Contact Administrator
               </Link>
-            </div>
-
-            <Button type="submit" isLoading={isPending}>
-              Sign In to Portal
-            </Button>
-          </form>
-
-          <p className={styles.footerText}>
-            Don't have access?{' '}
-            <Link to="/contact" className={styles.footerLink}>
-              Contact Administrator
-            </Link>
-          </p>
-        </motion.div>
+            </p>
+          </motion.div>
+        </div>
       </div>
-    </div>
-<Toaster position="top-right" richColors />
-    </>
+      <Toaster position="top-right" richColors />
+    </MotionConfig>
   );
 };
 

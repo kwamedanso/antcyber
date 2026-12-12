@@ -320,11 +320,6 @@ const WebEngineering = () => {
           <div className={styles.ctaDecoration}></div>
         </div>
       </section>
-
-      {/* Footer */}
-      <footer className={styles.footer}>
-        <p className={styles.footerText}>&copy; 2024 Ant Cyber Engineering Limited. All rights reserved.</p>
-      </footer>
     </div>
     <Footer />
     </>
