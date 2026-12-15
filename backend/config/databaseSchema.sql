@@ -343,6 +343,7 @@ CREATE TABLE tasks (
     description TEXT NOT NULL,
 
     due_date DATE NOT NULL,
+    original_due_date DATE,
 
     priority VARCHAR(20) NOT NULL DEFAULT 'medium'
         CHECK (priority IN ('low', 'medium', 'high', 'urgent')),
@@ -381,6 +382,38 @@ CREATE TABLE task_assignees (
 );
 
 CREATE INDEX idx_task_assignees_user ON task_assignees(user_id);
+
+-- ============================================================================
+-- task_extension_requests
+-- ============================================================================
+CREATE TABLE task_extension_requests (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    task_id UUID NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    requested_by UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+
+    current_due_date DATE NOT NULL,
+    requested_due_date DATE NOT NULL,
+    reason TEXT NOT NULL,
+
+    status VARCHAR(20) NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'approved', 'rejected', 'cancelled')),
+
+    reviewed_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    reviewed_at TIMESTAMPTZ,
+    review_notes TEXT,
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT chk_extension_date_forward CHECK (requested_due_date > current_due_date)
+);
+
+CREATE INDEX idx_task_ext_task ON task_extension_requests(task_id);
+CREATE INDEX idx_task_ext_status ON task_extension_requests(status);
+CREATE INDEX idx_task_ext_requested_by ON task_extension_requests(requested_by);
+CREATE UNIQUE INDEX idx_task_ext_one_pending
+    ON task_extension_requests(task_id)
+    WHERE status = 'pending';
 
 -- ============================================================================
 -- task_search_index (optional — mirrors your other *_search_index tables)
@@ -589,7 +622,6 @@ CREATE TABLE leave_types (
     requires_document BOOLEAN NOT NULL DEFAULT FALSE,
     max_consecutive_days INT,
     min_notice_days INT NOT NULL DEFAULT 0,
-    allow_half_day BOOLEAN NOT NULL DEFAULT FALSE,
 
     -- Entitlement / frequency
     entitlement_days NUMERIC(6, 2),             -- NULL = unlimited
@@ -602,7 +634,7 @@ CREATE TABLE leave_types (
 
     -- Eligibility
     min_service_months INT NOT NULL DEFAULT 0,
-    employment_types TEXT[] NOT NULL DEFAULT ARRAY['full_time'],
+    employment_types VARCHAR(30) NOT NULL DEFAULT 'full_time' CHECK (employment_types IN ('full_time', 'part_time', 'contract', 'internship', 'national_service')),
     gender_restriction VARCHAR(10)
         CHECK (gender_restriction IN ('male', 'female') OR gender_restriction IS NULL),
 
@@ -650,7 +682,7 @@ CREATE TABLE leave_requests (
     document_url TEXT,
 
     status VARCHAR(20) NOT NULL DEFAULT 'pending'
-        CHECK (status IN ('pending', 'approved', 'rejected', 'cancelled')),
+        CHECK (status IN ('draft', 'pending', 'approved', 'rejected', 'cancelled')),
 
     reviewed_by UUID REFERENCES users(id) ON DELETE SET NULL,
     reviewed_at TIMESTAMPTZ,
@@ -674,3 +706,104 @@ CREATE TABLE public_holidays (
     country_code VARCHAR(5) NOT NULL DEFAULT 'GH',
     CONSTRAINT unique_holiday UNIQUE (holiday_date, country_code)
 );
+
+-- ============================================================================
+-- CONTACT MESSAGES (Public Contact Us Inquiries)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS contact_messages (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    full_name VARCHAR(255) NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    service_interest VARCHAR(150) NOT NULL,
+    message TEXT NOT NULL,
+
+    status VARCHAR(30) NOT NULL DEFAULT 'new'
+        CHECK (status IN ('new', 'in_progress', 'resolved', 'archived')),
+    admin_notes TEXT,
+    responded_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    responded_at TIMESTAMPTZ,
+    ip_address INET,
+    user_agent TEXT,
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_contact_messages_status ON contact_messages(status);
+CREATE INDEX IF NOT EXISTS idx_contact_messages_created_at ON contact_messages(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_contact_messages_email ON contact_messages(email);
+
+-- ============================================================================
+-- CONTACT MESSAGES (Public Contact Us Inquiries)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS contact_messages (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    full_name VARCHAR(255) NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    service_interest VARCHAR(150) NOT NULL,
+    message TEXT NOT NULL,
+
+    status VARCHAR(30) NOT NULL DEFAULT 'new'
+        CHECK (status IN ('new', 'in_progress', 'resolved', 'archived')),
+    admin_notes TEXT,
+    responded_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    responded_at TIMESTAMPTZ,
+    ip_address INET,
+    user_agent TEXT,
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_contact_messages_status ON contact_messages(status);
+CREATE INDEX IF NOT EXISTS idx_contact_messages_created_at ON contact_messages(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_contact_messages_email ON contact_messages(email);
+
+
+CREATE TABLE org_units (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    code VARCHAR(30) UNIQUE NOT NULL,          -- e.g., 'MGMT', 'STAFF', 'FIN-DIV', 'ENG-DEPT'
+    name VARCHAR(150) NOT NULL,               -- e.g., 'Management Unit', 'Staff Unit', 'Finance Division'
+    unit_type VARCHAR(30) NOT NULL
+        CHECK (unit_type IN ('tier', 'division', 'department', 'unit')),
+    parent_id UUID REFERENCES org_units(id) ON DELETE RESTRICT,
+    description TEXT,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    -- Prevent direct self-parenting
+    CONSTRAINT chk_org_units_no_self_parent CHECK (id <> parent_id)
+);
+
+CREATE INDEX idx_org_units_parent_id ON org_units(parent_id);
+CREATE INDEX idx_org_units_unit_type ON org_units(unit_type);
+
+CREATE TABLE staff_assignments (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    staff_id UUID NOT NULL REFERENCES staffs(id) ON DELETE CASCADE,
+    org_unit_id UUID NOT NULL REFERENCES org_units(id) ON DELETE RESTRICT,
+    reports_to_staff_id UUID REFERENCES staffs(id) ON DELETE SET NULL,
+
+    is_primary BOOLEAN NOT NULL DEFAULT TRUE,
+    is_unit_lead BOOLEAN NOT NULL DEFAULT FALSE, -- e.g., Division Head / Department Lead
+    effective_from DATE NOT NULL DEFAULT CURRENT_DATE,
+    effective_to DATE,
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
+
+    CONSTRAINT chk_staff_assignments_dates
+        CHECK (effective_to IS NULL OR effective_to >= effective_from),
+    CONSTRAINT chk_staff_assignments_no_self_report
+        CHECK (reports_to_staff_id IS NULL OR reports_to_staff_id <> staff_id)
+);
+
+-- Enforce only one active primary assignment per staff member
+CREATE UNIQUE INDEX uq_staff_one_active_primary
+    ON staff_assignments (staff_id)
+    WHERE is_primary = TRUE AND effective_to IS NULL;
+
+CREATE INDEX idx_staff_assignments_org_unit ON staff_assignments(org_unit_id);
+CREATE INDEX idx_staff_assignments_manager ON staff_assignments(reports_to_staff_id);

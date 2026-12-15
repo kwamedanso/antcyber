@@ -13,7 +13,7 @@
 
 .pageContainer {
     width: 100%;
-    max-width: 1100px;
+    /* max-width: 1100px; */
 }
 
 .topActions {
@@ -308,5 +308,136 @@
 @keyframes spin {
     to {
         transform: rotate(360deg);
+    }
+}
+
+/* Education, Divisions & Extra Contacts */
+.recordList {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+}
+
+.recordItem {
+    padding: 0.875rem 1rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.625rem;
+    background-color: #fafafa;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.recordTop {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.recordTitle {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #111827;
+}
+
+.recordSub {
+    margin: 0;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: #374151;
+}
+
+.recordMeta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    font-size: 0.78rem;
+    color: #6b7280;
+}
+
+.badgeRow {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+}
+
+.typePill,
+.primaryPill,
+.leadPill,
+.mutedPill {
+    display: inline-block;
+    padding: 0.15rem 0.55rem;
+    border-radius: 9999px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: capitalize;
+}
+
+.typePill {
+    background-color: #eef2ff;
+    color: #4338ca;
+}
+
+.primaryPill {
+    background-color: #dbeafe;
+    color: #1d4ed8;
+}
+
+.leadPill {
+    background-color: #f1f5e9;
+    color: #4d631d;
+}
+
+.mutedPill {
+    background-color: #f3f4f6;
+    color: #6b7280;
+}
+
+.inlineLink {
+    background: none;
+    border: none;
+    padding: 0;
+    color: #2563eb;
+    font-size: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.inlineLink:hover {
+    text-decoration: underline;
+}
+
+.extraContacts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid #f3f4f6;
+}
+
+.extraContactList {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.extraContactItem {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.84rem;
+}
+
+.extraContactType {
+    color: #6b7280;
+    text-transform: capitalize;
+}
+
+@media (max-width: 480px) {
+    .pageWrapper {
+        padding: 1rem 0rem;
     }
 }

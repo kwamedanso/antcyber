@@ -3,6 +3,12 @@ const fs = require('fs');
 const path = require('path');
 const { query, startTransaction } = require('../../utils/database/connection');
 const { createNotification } = require('../notification/notification.service');
+const {
+    sendMail,
+    renderEmailTemplate,
+    getFrontendUrl,
+    escapeHtml,
+} = require('../email/email.service');
 
 
 // ============================================================================
@@ -160,7 +166,7 @@ const createReport = async (payload, files = [], actorUserId) => {
             allowEdit = true; // Always true for drafts
         }
 
-        return await withTransaction(async (client) => {
+        const hydrated = await withTransaction(async (client) => {
             // Generate Reference Number
             const referenceNumber = await generateReportReference(client);
 
@@ -207,9 +213,34 @@ const createReport = async (payload, files = [], actorUserId) => {
                 });
             }
 
-            const [hydrated] = await hydrateReports([report], client);
-            return hydrated;
+            const [hydratedReport] = await hydrateReports([report], client);
+            return hydratedReport;
         });
+
+        if (hydrated?.status === 'submitted' && hydrated?.submitted_to_details?.email) {
+            const recipient = hydrated.submitted_to_details;
+            const preparer = hydrated.prepared_by_details;
+            void sendMail({
+                to: recipient.email,
+                subject: `New Report Submitted: ${hydrated.title} (${hydrated.reference_number})`,
+                html: renderEmailTemplate({
+                    title: 'New Report Submitted',
+                    subtitle: `${hydrated.reference_number} — ${hydrated.title}`,
+                    greeting: `Hello ${recipient.full_name || recipient.email},`,
+                    bodyHtml: `<p style="margin:0 0 12px;">${escapeHtml(preparer?.full_name || preparer?.email || 'A staff member')} submitted a report for your review.</p>`,
+                    details: [
+                        { label: 'Reference', value: hydrated.reference_number },
+                        { label: 'Title', value: hydrated.title },
+                        { label: 'Type', value: hydrated.report_type || 'Report' },
+                        { label: 'Prepared By', value: preparer?.full_name || preparer?.email || 'Staff' },
+                    ],
+                    ctaLabel: 'Review Report',
+                    ctaUrl: `${getFrontendUrl()}/admin/reports/${hydrated.id}`,
+                }),
+            });
+        }
+
+        return hydrated;
     } catch (error) {
         cleanupUploadedFiles(files);
         throw error;
@@ -330,7 +361,7 @@ const updateReport = async (reportId, payload, newFiles = [], actorUserId) => {
             reviewer_notes, allow_edit 
         } = payload;
 
-        return await withTransaction(async (client) => {
+        const { hydrated, prevStatus, prevAllowEdit } = await withTransaction(async (client) => {
             // 1. Fetch existing report
             const existingResult = await client.query(`SELECT * FROM reports WHERE id = $1 FOR UPDATE`, [reportId]);
             if (!existingResult.rows.length) {
@@ -451,9 +482,78 @@ const updateReport = async (reportId, payload, newFiles = [], actorUserId) => {
                 });
             }
 
-            const [hydrated] = await hydrateReports([report], client);
-            return hydrated;
+            const [hydratedReport] = await hydrateReports([report], client);
+            return {
+                hydrated: hydratedReport,
+                prevStatus: existing.status,
+                prevAllowEdit: Boolean(existing.allow_edit),
+            };
         });
+
+        if (
+            status === 'submitted' &&
+            prevStatus !== 'submitted' &&
+            hydrated?.submitted_to_details?.email &&
+            hydrated.submitted_to !== actorUserId
+        ) {
+            const recipient = hydrated.submitted_to_details;
+            const preparer = hydrated.prepared_by_details;
+            void sendMail({
+                to: recipient.email,
+                subject: `Report Submitted for Review: ${hydrated.title} (${hydrated.reference_number})`,
+                html: renderEmailTemplate({
+                    title: 'Report Submitted for Review',
+                    subtitle: `${hydrated.reference_number} — ${hydrated.title}`,
+                    greeting: `Hello ${recipient.full_name || recipient.email},`,
+                    bodyHtml: `<p style="margin:0 0 12px;">${escapeHtml(preparer?.full_name || preparer?.email || 'A staff member')} submitted a report for your review.</p>`,
+                    details: [
+                        { label: 'Reference', value: hydrated.reference_number },
+                        { label: 'Title', value: hydrated.title },
+                        { label: 'Type', value: hydrated.report_type || 'Report' },
+                        { label: 'Prepared By', value: preparer?.full_name || preparer?.email || 'Staff' },
+                    ],
+                    ctaLabel: 'Review Report',
+                    ctaUrl: `${getFrontendUrl()}/admin/reports/${hydrated.id}`,
+                }),
+            });
+        }
+
+        const reviewerAcknowledged =
+            hydrated?.status === 'received' && prevStatus !== 'received';
+        const reviewerGrantedEdit =
+            hydrated?.allow_edit === true && prevAllowEdit === false && hydrated.submitted_to === actorUserId;
+
+        if (
+            (reviewerAcknowledged || reviewerGrantedEdit) &&
+            hydrated?.prepared_by_details?.email &&
+            hydrated.prepared_by !== actorUserId
+        ) {
+            const preparer = hydrated.prepared_by_details;
+            const reviewer = hydrated.submitted_to_details;
+            const heading = reviewerAcknowledged
+                ? 'Report Received & Reviewed'
+                : 'Report Edit Access Granted';
+            void sendMail({
+                to: preparer.email,
+                subject: `${heading}: ${hydrated.title} (${hydrated.reference_number})`,
+                html: renderEmailTemplate({
+                    title: heading,
+                    subtitle: `${hydrated.reference_number} — ${hydrated.title}`,
+                    greeting: `Hello ${preparer.full_name || preparer.email},`,
+                    bodyHtml: `<p style="margin:0 0 12px;">${escapeHtml(reviewer?.full_name || reviewer?.email || 'The reviewer')} ${reviewerAcknowledged ? 'acknowledged receipt of your report.' : 'granted edit access for your report.'}</p>`,
+                    details: [
+                        { label: 'Reference', value: hydrated.reference_number },
+                        { label: 'Title', value: hydrated.title },
+                        { label: 'Status', value: hydrated.status },
+                        ...(hydrated.reviewer_notes ? [{ label: 'Reviewer Notes', value: hydrated.reviewer_notes }] : []),
+                    ],
+                    ctaLabel: 'View Report',
+                    ctaUrl: `${getFrontendUrl()}/admin/reports/${hydrated.id}`,
+                }),
+            });
+        }
+
+        return hydrated;
     } catch (error) {
         cleanupUploadedFiles(newFiles);
         throw error;

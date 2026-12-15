@@ -6,8 +6,16 @@ const {
     assignRoles, 
     assignDirectPermissions, 
     activateUserPortal, 
-    deactivateUserPortal 
+    deactivateUserPortal,
+    hashToken
 } = require('../auth/auth.service');
+const {
+    sendMail,
+    renderEmailTemplate,
+    getFrontendUrl,
+    getAppName,
+    escapeHtml,
+} = require('../email/email.service');
 
 // ============================================================================
 // CONSTANTS
@@ -144,6 +152,106 @@ const upsertUserSearchIndex = async (client, user, staff = null) => {
     );
 };
 
+const isUuidString = (val) =>
+    typeof val === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(val.trim());
+
+const syncStaffAssignments = async (client, staffRow, assignments, actorUserId) => {
+    const cleanList = Array.isArray(assignments) ? assignments : [];
+
+    let activePrimaryCount = 0;
+    const normalizedRows = [];
+
+    for (const item of cleanList) {
+        const orgUnitId = item?.org_unit_id;
+        if (!isUuidString(orgUnitId)) {
+            const err = new Error('Each division/unit assignment requires a valid organization unit.');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        const unitRes = await client.query(
+            `SELECT id FROM org_units WHERE id = $1 LIMIT 1`,
+            [orgUnitId]
+        );
+        if (!unitRes.rows[0]) {
+            const err = new Error('Selected division/unit does not exist.');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        let reportsToUuid = null;
+        if (item.reports_to_staff_id) {
+            const mgrRes = isUuidString(item.reports_to_staff_id)
+                ? await client.query(`SELECT id FROM staffs WHERE id = $1 LIMIT 1`, [item.reports_to_staff_id])
+                : await client.query(`SELECT id FROM staffs WHERE staff_id = $1 LIMIT 1`, [item.reports_to_staff_id]);
+
+            if (!mgrRes.rows[0]) {
+                const err = new Error('Selected reporting head does not exist.');
+                err.statusCode = 400;
+                throw err;
+            }
+            reportsToUuid = mgrRes.rows[0].id;
+
+            if (reportsToUuid === staffRow.id) {
+                const err = new Error('A staff member cannot be assigned as their own reporting head.');
+                err.statusCode = 400;
+                throw err;
+            }
+        }
+
+        const isPrimary = item.is_primary !== undefined ? Boolean(item.is_primary) : true;
+        const isUnitLead = Boolean(item.is_unit_lead);
+        const effectiveFrom = item.effective_from ? normalizeDate(item.effective_from, 'Effective from date') : null;
+        const effectiveTo = item.effective_to ? normalizeDate(item.effective_to, 'Effective to date') : null;
+
+        if (effectiveFrom && effectiveTo && effectiveTo < effectiveFrom) {
+            const err = new Error('Effective to date cannot be earlier than effective from date.');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        if (isPrimary && !effectiveTo) {
+            activePrimaryCount++;
+            if (activePrimaryCount > 1) {
+                const err = new Error('A staff member can only have one active primary division/unit assignment.');
+                err.statusCode = 400;
+                throw err;
+            }
+        }
+
+        normalizedRows.push({
+            orgUnitId,
+            reportsToUuid,
+            isPrimary,
+            isUnitLead,
+            effectiveFrom,
+            effectiveTo,
+        });
+    }
+
+    await client.query(`DELETE FROM staff_assignments WHERE staff_id = $1`, [staffRow.id]);
+
+    for (const row of normalizedRows) {
+        await client.query(
+            `INSERT INTO staff_assignments
+                (staff_id, org_unit_id, reports_to_staff_id, is_primary, is_unit_lead,
+                 effective_from, effective_to, updated_by)
+             VALUES ($1, $2, $3, $4, $5, COALESCE($6::date, CURRENT_DATE), $7::date, $8)`,
+            [
+                staffRow.id,
+                row.orgUnitId,
+                row.reportsToUuid,
+                row.isPrimary,
+                row.isUnitLead,
+                row.effectiveFrom,
+                row.effectiveTo,
+                actorUserId,
+            ]
+        );
+    }
+};
+
 // ============================================================================
 // CREATE STAFF (The Master Function)
 // ============================================================================
@@ -155,6 +263,7 @@ const createStaff = async (payload, metaData = {}) => {
         user_type = 'employee', rank = null, staff_id,
         
         contacts = [], identifications = [], addresses = [], education = [],
+        assignments = [],
         role_ids = [], permission_ids = []
     } = payload;
 
@@ -275,12 +384,53 @@ const createStaff = async (payload, metaData = {}) => {
             );
         }
 
+        // 3h2. Organizational Unit & Reporting Head Assignments
+        if (Array.isArray(assignments) && assignments.length > 0) {
+            await syncStaffAssignments(client, staff, assignments, actorUserId);
+        }
+
         // 3i. Search Indexes
         await upsertStaffSearchIndex(client, staff);
         await upsertUserSearchIndex(client, user, staff);
 
-        return { user, staff, defaultPassword };
+        // 3j. Issue password setup token for welcome email
+        const setupToken = crypto.randomBytes(32).toString('hex');
+        const setupTokenHash = hashToken(setupToken);
+        const setupExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+        await client.query(
+            `INSERT INTO password_reset_tokens (user_id, token_hash, expires_at)
+             VALUES ($1, $2, $3)`,
+            [user.id, setupTokenHash, setupExpiresAt]
+        );
+
+        return { user, staff, defaultPassword, setupToken };
     });
+
+    // Send onboarding link to set/update password (non-blocking if SMTP fails)
+    try {
+        const setupUrl = `${getFrontendUrl()}/set-password?token=${encodeURIComponent(result.setupToken)}`;
+        const appName = getAppName();
+        await sendMail({
+            to: normalizedEmail,
+            subject: `Welcome to ${appName} — Set Up Your Password`,
+            html: renderEmailTemplate({
+                title: `Welcome to ${appName}`,
+                subtitle: 'Your portal account has been created',
+                greeting: `Hello ${result.staff.full_name || result.staff.first_name},`,
+                bodyHtml: `<p style="margin:0 0 12px;">Your staff profile (<strong>${escapeHtml(result.staff.staff_id)}</strong>) has been created on ${escapeHtml(appName)}. Click the button below to set your password and access the portal.</p>`,
+                details: [
+                    { label: 'Staff ID', value: result.staff.staff_id },
+                    { label: 'Login Email', value: normalizedEmail },
+                ],
+                ctaLabel: 'Set Up Your Password',
+                ctaUrl: setupUrl,
+                footerNote: 'This setup link expires in 24 hours. If it expires, you can request a new link from Forgot Password on the login page.',
+            }),
+        });
+    } catch (mailError) {
+        console.error(`[Staff Service] Welcome setup email failed for ${normalizedEmail}:`, mailError);
+    }
 
     // ------------------------------------------------------------------
     // 4. Assign Roles & Permissions (Outside main transaction, non-fatal)
@@ -294,6 +444,7 @@ const createStaff = async (payload, metaData = {}) => {
     }
 
      if (payload.permission_overrides) {
+        const userId = result.user.id;
         try {
             const { granted, denied } = payload.permission_overrides;
             
@@ -336,7 +487,7 @@ const updateStaff = async (staffId, payload, metaData = {}) => {
         staff_id: newStaffId, 
         first_name, middle_name, last_name, date_of_birth, gender, title, rank,
         employment_date, employment_status, religion_id,
-        contacts, identifications, addresses, education,
+        contacts, identifications, addresses, education, assignments,
         role_ids
     } = payload;
 
@@ -404,38 +555,15 @@ const updateStaff = async (staffId, payload, metaData = {}) => {
         // Handle Related Tables
         // ---------------------------------------------------------
         if (Array.isArray(contacts)) {
-            await client.query(`DELETE FROM staff_contacts WHERE staff_id = $1`, [targetStaffId]);
-            for (const c of contacts) {
-                await client.query(
-                    `INSERT INTO staff_contacts (staff_id, contact_type, value, is_primary, is_verified)
-                     VALUES ($1, $2, $3, $4, $5)`,
-                    [targetStaffId, c.contact_type, c.value, c.is_primary || false, c.is_verified || false]
-                );
-            }
+            await syncStaffContacts(client, targetStaffId, contacts);
         }
 
         if (Array.isArray(identifications)) {
-            await client.query(`DELETE FROM staff_identifications WHERE staff_id = $1`, [targetStaffId]);
-            for (const idn of identifications) {
-                await client.query(
-                    `INSERT INTO staff_identifications
-                        (staff_id, id_type, id_number, issue_date, expiry_date, is_verified, notes, updated_by)
-                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-                    [targetStaffId, idn.id_type, idn.id_number, normalizeDate(idn.issue_date), normalizeDate(idn.expiry_date), idn.is_verified || false, idn.notes || null, actorUserId]
-                );
-            }
+            await syncStaffIdentifications(client, targetStaffId, identifications, actorUserId);
         }
 
         if (Array.isArray(addresses)) {
-            await client.query(`DELETE FROM staff_addresses WHERE staff_id = $1`, [targetStaffId]);
-            for (const addr of addresses) {
-                await client.query(
-                    `INSERT INTO staff_addresses
-                        (staff_id, address_type, address, city, region, country, postal_code, notes, updated_by)
-                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-                    [targetStaffId, addr.address_type, addr.address, addr.city, addr.region, addr.country, addr.postal_code, addr.notes || null, actorUserId]
-                );
-            }
+            await syncStaffAddresses(client, targetStaffId, addresses, actorUserId);
         }
 
         if (Array.isArray(education)) {
@@ -448,6 +576,10 @@ const updateStaff = async (staffId, payload, metaData = {}) => {
                     [targetStaffId, edu.qualification_type, edu.qualification_name, edu.institution_name, edu.start_year || null, edu.end_year || null, edu.grade_obtained || null, edu.is_verified || false, edu.document_url || null]
                 );
             }
+        }
+
+        if (Array.isArray(assignments)) {
+            await syncStaffAssignments(client, staff, assignments, actorUserId);
         }
 
         // ---------------------------------------------------------
@@ -574,7 +706,30 @@ const getStaffById = async (staffId) => {
                 ) as role_ids,
                 COALESCE(
                     (SELECT json_agg(up.permission_id) FROM user_permissions up WHERE up.user_id = u.id AND up.granted = TRUE), '[]'
-                ) as permission_ids
+                ) as permission_ids,
+                COALESCE(
+                    (SELECT json_agg(
+                        json_build_object(
+                            'id', sa.id,
+                            'org_unit_id', sa.org_unit_id,
+                            'org_unit_code', ou.code,
+                            'org_unit_name', ou.name,
+                            'org_unit_type', ou.unit_type,
+                            'reports_to_staff_id', sa.reports_to_staff_id,
+                            'reports_to_code', mgr.staff_id,
+                            'reports_to_name', mgr.full_name,
+                            'is_primary', sa.is_primary,
+                            'is_unit_lead', sa.is_unit_lead,
+                            'effective_from', sa.effective_from,
+                            'effective_to', sa.effective_to
+                        )
+                        ORDER BY sa.is_primary DESC, sa.effective_to NULLS FIRST, sa.effective_from DESC
+                    )
+                    FROM staff_assignments sa
+                    JOIN org_units ou ON ou.id = sa.org_unit_id
+                    LEFT JOIN staffs mgr ON mgr.id = sa.reports_to_staff_id
+                    WHERE sa.staff_id = s.id), '[]'
+                ) as assignments
          FROM staffs s
          JOIN users u ON u.id = s.user_id
          WHERE s.staff_id = $1`,
@@ -663,9 +818,15 @@ const listStaff = async (filters = {}, pagination = {}) => {
     const listResult = await query(
         `SELECT s.id, s.staff_id, s.first_name, s.middle_name, s.last_name, s.full_name,
                 s.date_of_birth, s.gender, s.title, s.rank, s.employment_date, s.employment_status,
-                u.id AS user_id, u.email, u.user_type, u.is_active
+                u.id AS user_id, u.email, u.user_type, u.is_active,
+                pou.id AS org_unit_id, pou.code AS org_unit_code, pou.name AS org_unit_name,
+                pmgr.id AS reports_to_staff_id, pmgr.full_name AS reports_to_name,
+                psa.is_unit_lead
          FROM staffs s
          JOIN users u ON u.id = s.user_id
+         LEFT JOIN staff_assignments psa ON psa.staff_id = s.id AND psa.is_primary = TRUE AND psa.effective_to IS NULL
+         LEFT JOIN org_units pou ON pou.id = psa.org_unit_id
+         LEFT JOIN staffs pmgr ON pmgr.id = psa.reports_to_staff_id
          ${whereClause}
          ORDER BY COALESCE(s.full_name, u.email) ASC
          LIMIT $${listParams.length - 1} OFFSET $${listParams.length}`,
@@ -683,11 +844,307 @@ const listStaff = async (filters = {}, pagination = {}) => {
     };
 };
 
+const buildHttpError = (message, statusCode = 400, code = 'BAD_REQUEST') => {
+    const error = new Error(message);
+    error.statusCode = statusCode;
+    error.code = code;
+    return error;
+};
+
+const syncStaffContacts = async (client, staffId, contacts, options = {}) => {
+    const { preservePrimaryEmail = false, preserveVerification = false } = options;
+
+    let existingVerifiedMap = new Map();
+    if (preserveVerification) {
+        const existingRes = await client.query(
+            `SELECT contact_type, value, is_verified FROM staff_contacts WHERE staff_id = $1`,
+            [staffId]
+        );
+        existingVerifiedMap = new Map(
+            existingRes.rows.map((r) => [`${r.contact_type}:${r.value}`, Boolean(r.is_verified)])
+        );
+    }
+
+    if (preservePrimaryEmail) {
+        await client.query(
+            `DELETE FROM staff_contacts
+             WHERE staff_id = $1
+               AND NOT (contact_type = 'email' AND is_primary = TRUE)`,
+            [staffId]
+        );
+    } else {
+        await client.query(`DELETE FROM staff_contacts WHERE staff_id = $1`, [staffId]);
+    }
+
+    for (const c of contacts) {
+        const contactType = c.contact_type;
+        const value = typeof c.value === 'string' ? c.value.trim() : c.value;
+
+        if (!contactType || !value) {
+            throw buildHttpError('Each contact requires a contact type and value.', 400, 'INVALID_CONTACT');
+        }
+
+        if (preservePrimaryEmail && contactType === 'email' && c.is_primary) {
+            throw buildHttpError('Primary login email cannot be changed from your profile.', 400, 'EMAIL_IMMUTABLE');
+        }
+
+        const isPrimary = preservePrimaryEmail && contactType === 'email' ? false : Boolean(c.is_primary);
+        const isVerified = preserveVerification
+            ? existingVerifiedMap.get(`${contactType}:${value}`) || false
+            : Boolean(c.is_verified);
+
+        await client.query(
+            `INSERT INTO staff_contacts (staff_id, contact_type, value, is_primary, is_verified)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [staffId, contactType, value, isPrimary, isVerified]
+        );
+    }
+};
+
+const syncStaffIdentifications = async (client, staffId, identifications, actorUserId, options = {}) => {
+    const { preserveVerification = false } = options;
+
+    let existingByType = new Map();
+    if (preserveVerification) {
+        const existingRes = await client.query(
+            `SELECT id_type, id_number, is_verified, verified_by, verified_at
+             FROM staff_identifications
+             WHERE staff_id = $1`,
+            [staffId]
+        );
+        existingByType = new Map(existingRes.rows.map((r) => [r.id_type, r]));
+    }
+
+    const seenTypes = new Set();
+    await client.query(`DELETE FROM staff_identifications WHERE staff_id = $1`, [staffId]);
+
+    for (const idn of identifications) {
+        const idType = idn.id_type;
+        const idNumber = typeof idn.id_number === 'string' ? idn.id_number.trim() : '';
+
+        if (!idType || !idNumber) {
+            throw buildHttpError('Each identification requires a type and ID number.', 400, 'INVALID_IDENTIFICATION');
+        }
+        if (seenTypes.has(idType)) {
+            throw buildHttpError(`Duplicate identification type "${idType}" is not allowed.`, 400, 'DUPLICATE_IDENTIFICATION');
+        }
+        seenTypes.add(idType);
+
+        const existing = existingByType.get(idType);
+        const unchangedNumber = existing && existing.id_number === idNumber;
+        const isVerified = preserveVerification
+            ? (unchangedNumber ? Boolean(existing.is_verified) : false)
+            : Boolean(idn.is_verified);
+        const verifiedBy = preserveVerification && unchangedNumber ? existing.verified_by : null;
+        const verifiedAt = preserveVerification && unchangedNumber ? existing.verified_at : null;
+
+        await client.query(
+            `INSERT INTO staff_identifications
+                (staff_id, id_type, id_number, issue_date, expiry_date, is_verified, verified_by, verified_at, notes, updated_by)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+            [
+                staffId,
+                idType,
+                idNumber,
+                normalizeDate(idn.issue_date),
+                normalizeDate(idn.expiry_date),
+                isVerified,
+                verifiedBy,
+                verifiedAt,
+                idn.notes?.trim() || null,
+                actorUserId,
+            ]
+        );
+    }
+};
+
+const syncStaffAddresses = async (client, staffId, addresses, actorUserId) => {
+    const seenTypes = new Set();
+    await client.query(`DELETE FROM staff_addresses WHERE staff_id = $1`, [staffId]);
+
+    for (const addr of addresses) {
+        const addressType = addr.address_type;
+        const address = typeof addr.address === 'string' ? addr.address.trim() : '';
+        const city = typeof addr.city === 'string' ? addr.city.trim() : '';
+        const region = typeof addr.region === 'string' ? addr.region.trim() : '';
+        const country = typeof addr.country === 'string' ? addr.country.trim() : '';
+        const postalCode = typeof addr.postal_code === 'string' ? addr.postal_code.trim() : '';
+
+        if (!addressType || !address || !city || !region || !country || !postalCode) {
+            throw buildHttpError(
+                'Each address requires address type, street address, city, region, country, and postal code.',
+                400,
+                'INVALID_ADDRESS'
+            );
+        }
+        if (postalCode.length > 10) {
+            throw buildHttpError('Postal code must be 10 characters or fewer.', 400, 'INVALID_POSTAL_CODE');
+        }
+        if (seenTypes.has(addressType)) {
+            throw buildHttpError(`Duplicate address type "${addressType}" is not allowed.`, 400, 'DUPLICATE_ADDRESS');
+        }
+        seenTypes.add(addressType);
+
+        await client.query(
+            `INSERT INTO staff_addresses
+                (staff_id, address_type, address, city, region, country, postal_code, notes, updated_by)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+            [
+                staffId,
+                addressType,
+                address,
+                city,
+                region,
+                country,
+                postalCode,
+                addr.notes?.trim() || null,
+                actorUserId,
+            ]
+        );
+    }
+};
+
+// ============================================================================
+// SELF-SERVICE OWN PROFILE
+// ============================================================================
+const getOwnStaffProfile = async (userId) => {
+    requireUUID(userId, 'User ID');
+
+    const staffRes = await query(
+        `SELECT staff_id FROM staffs WHERE user_id = $1 LIMIT 1`,
+        [userId]
+    );
+
+    if (!staffRes.rows.length) {
+        return null;
+    }
+
+    return getStaffById(staffRes.rows[0].staff_id);
+};
+
+const updateOwnStaffProfile = async (userId, payload = {}) => {
+    requireUUID(userId, 'User ID');
+
+    // Explicitly block updating immutable/HR-managed fields from self-service profile
+    if (
+        Object.prototype.hasOwnProperty.call(payload, 'staff_id') ||
+        Object.prototype.hasOwnProperty.call(payload, 'email')
+    ) {
+        throw buildHttpError('Staff ID and email cannot be updated from your profile.', 400, 'IMMUTABLE_FIELDS');
+    }
+
+    const {
+        first_name,
+        middle_name,
+        last_name,
+        date_of_birth,
+        gender,
+        title,
+        rank,
+        religion_id,
+        contacts,
+        identifications,
+        addresses,
+    } = payload;
+
+    const targetStaffId = await withTransaction(async (client) => {
+        const existing = await client.query(
+            `SELECT * FROM staffs WHERE user_id = $1 FOR UPDATE`,
+            [userId]
+        );
+
+        if (!existing.rows.length) {
+            throw buildHttpError('Staff profile not found for this account.', 404, 'PROFILE_NOT_FOUND');
+        }
+
+        const existingStaff = existing.rows[0];
+        const sets = [];
+        const params = [];
+        const push = (col, val) => {
+            params.push(val);
+            sets.push(`${col} = $${params.length}`);
+        };
+
+        if (first_name !== undefined) {
+            const trimmed = typeof first_name === 'string' ? first_name.trim() : '';
+            if (!trimmed) throw buildHttpError('First name cannot be empty.', 400, 'INVALID_FIRST_NAME');
+            push('first_name', trimmed);
+        }
+        if (middle_name !== undefined) {
+            push('middle_name', typeof middle_name === 'string' ? middle_name.trim() || null : null);
+        }
+        if (last_name !== undefined) {
+            const trimmed = typeof last_name === 'string' ? last_name.trim() : '';
+            if (!trimmed) throw buildHttpError('Last name cannot be empty.', 400, 'INVALID_LAST_NAME');
+            push('last_name', trimmed);
+        }
+        if (date_of_birth !== undefined) {
+            push('date_of_birth', date_of_birth ? normalizeDate(date_of_birth) : null);
+        }
+        if (gender !== undefined) {
+            if (gender !== null && gender !== '' && !['male', 'female'].includes(gender)) {
+                throw buildHttpError('Invalid gender value.', 400, 'INVALID_GENDER');
+            }
+            push('gender', gender || null);
+        }
+        if (title !== undefined) {
+            push('title', typeof title === 'string' ? title.trim() || null : null);
+        }
+        if (rank !== undefined) {
+            push('rank', typeof rank === 'string' ? rank.trim() || null : null);
+        }
+        if (religion_id !== undefined) {
+            if (religion_id !== null && religion_id !== '') {
+                requireUUID(religion_id, 'Religion ID');
+            }
+            push('religion_id', religion_id || null);
+        }
+
+        let updatedStaff = existingStaff;
+        if (sets.length > 0) {
+            params.push(userId);
+            sets.push(`updated_by = $${params.length}`);
+            sets.push('updated_at = NOW()');
+            params.push(existingStaff.staff_id);
+
+            const updateResult = await client.query(
+                `UPDATE staffs SET ${sets.join(', ')} WHERE staff_id = $${params.length} RETURNING *`,
+                params
+            );
+            updatedStaff = updateResult.rows[0];
+        }
+
+        if (Array.isArray(contacts)) {
+            await syncStaffContacts(client, existingStaff.staff_id, contacts, {
+                preservePrimaryEmail: true,
+                preserveVerification: true,
+            });
+        }
+
+        if (Array.isArray(identifications)) {
+            await syncStaffIdentifications(client, existingStaff.staff_id, identifications, userId, {
+                preserveVerification: true,
+            });
+        }
+
+        if (Array.isArray(addresses)) {
+            await syncStaffAddresses(client, existingStaff.staff_id, addresses, userId);
+        }
+
+        await upsertStaffSearchIndex(client, updatedStaff);
+        return existingStaff.staff_id;
+    });
+
+    return getStaffById(targetStaffId);
+};
+
 module.exports = {
     createStaff,
     updateStaff,
     deleteStaff,
     getStaffById,
+    getOwnStaffProfile,
+    updateOwnStaffProfile,
     togglePortalAccess,
     listStaff,
 };

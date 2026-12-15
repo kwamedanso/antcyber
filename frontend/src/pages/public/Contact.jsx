@@ -18,6 +18,7 @@ import {
   LuRotateCcw,
 } from 'react-icons/lu';
 import styles from '../public/styles/Contact.module.css';
+import axiosPublic from '../../api/axios';
 import Footer from '../../components/Footer';
 import Header from '../../components/Header';
 
@@ -113,6 +114,7 @@ const Contact = () => {
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   const { scrollYProgress, scrollY } = useScroll();
   const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 28, mass: 0.4 });
@@ -125,21 +127,35 @@ const Contact = () => {
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+    if (submitError) setSubmitError('');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitError('');
     setIsSubmitting(true);
 
-    // TODO: replace this simulated request with your real API call
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-
-    setIsSubmitting(false);
-    setIsSubmitted(true);
+    try {
+      await axiosPublic.post('/api/contact', {
+        fullName: formData.fullName.trim(),
+        email: formData.email.trim(),
+        serviceInterest: formData.serviceInterest,
+        message: formData.message.trim(),
+      });
+      setIsSubmitted(true);
+    } catch (error) {
+      setSubmitError(
+        error?.response?.data?.message ||
+          'We could not send your message right now. Please try again.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const resetForm = () => {
     setFormData(INITIAL_FORM);
+    setSubmitError('');
     setIsSubmitted(false);
   };
 
@@ -331,6 +347,12 @@ const Contact = () => {
                             required
                           />
                         </div>
+
+                        {submitError && (
+                          <div className={styles.formError} role="alert">
+                            {submitError}
+                          </div>
+                        )}
 
                         <button
                           type="submit"

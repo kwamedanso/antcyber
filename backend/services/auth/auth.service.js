@@ -3,7 +3,13 @@
     const jwt = require('jsonwebtoken');
     const crypto = require('crypto');
     const { query, startTransaction } = require('../../utils/database/connection');
-    const { sendMail } = require('../email/email.service');
+    const {
+        sendMail,
+        renderEmailTemplate,
+        getFrontendUrl,
+        getAppName,
+        escapeHtml,
+    } = require('../email/email.service');
 
     // ============================================================================
     // CONFIGURATION
@@ -222,7 +228,7 @@ const loginUser = async (credentials, metaData = {}) => {
                 u.password_hash, u.failed_login_attempts, u.locked_until,
                 u.password_changed_at, u.last_login_at, u.must_change_password,
                 u.created_at, u.updated_at, u.updated_by,
-                s.first_name, s.middle_name, s.last_name, s.full_name,
+                s.staff_id, s.first_name, s.middle_name, s.last_name, s.full_name,
                 s.date_of_birth, s.gender, s.title, s.rank,
                 s.employment_date, s.employment_status
          FROM users u
@@ -1408,37 +1414,23 @@ const createUserPortalAccess = async ({
             entity.name ||
             `${entity.first_name || ''} ${entity.last_name || ''}`.trim();
 
-        const frontendUrl = process.env.FRONTEND_URL;
-
-        if (!frontendUrl) {
-            throw new Error('FRONTEND_URL environment variable is required.');
-        }
-
+        const frontendUrl = getFrontendUrl();
         const setupUrl =
             `${frontendUrl}/set-password?token=${encodeURIComponent(setupToken)}`;
-
-        const appName =
-            process.env.APP_NAME || 'Application';
+        const appName = getAppName();
 
         await sendMail({
             to: email,
             subject: `Welcome to ${appName} - Set Up Your Portal Access`,
-            html: `
-                <h2>Welcome to ${appName}</h2>
-                <p>Dear ${entityName || 'User'},</p>
-                <p>Your ${entityType} portal access has been created.</p>
-                <p>Please use the link below to create your password:</p>
-                <p>
-                    <a href="${setupUrl}"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style="padding:10px 20px;background:#007bff;color:#fff;text-decoration:none;border-radius:5px;">
-                        Set Your Password
-                    </a>
-                </p>
-                <p>This setup link expires in ${RESET_TOKEN_EXPIRY_MINUTES} minutes.</p>
-                <p>If you did not request this account, please contact your system administrator.</p>
-            `
+            html: renderEmailTemplate({
+                title: `Welcome to ${appName}`,
+                subtitle: 'Set up your portal password',
+                greeting: `Dear ${entityName || 'User'},`,
+                bodyHtml: `<p style="margin:0 0 12px;">Your ${escapeHtml(entityType)} portal access has been created. Use the button below to create your password and sign in.</p>`,
+                ctaLabel: 'Set Your Password',
+                ctaUrl: setupUrl,
+                footerNote: `This setup link expires in ${RESET_TOKEN_EXPIRY_MINUTES} minutes. If you did not expect this account, please contact your system administrator.`,
+            }),
         });
 
         return true;
@@ -1552,16 +1544,19 @@ const setPasswordWithSetupToken = async (plainToken, newPassword) => {
   requireValue(plainToken, 'Setup token');
   validatePassword(newPassword, 'New password');
 
-  const tokenHash = hashToken(plainToken);
+  const tokenHashes = [
+    hashToken(plainToken),
+    crypto.createHash('sha256').update(plainToken).digest('hex'),
+  ];
   const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
 
   return withTransaction(async (txClient) => {
     const tokenResult = await txClient.query(
       `SELECT id, user_id, used_at, expires_at
          FROM password_reset_tokens
-        WHERE token_hash = $1
+        WHERE token_hash = ANY($1::text[])
           FOR UPDATE`,
-      [tokenHash]
+      [tokenHashes]
     );
 
     const resetToken = tokenResult.rows[0];
@@ -1901,35 +1896,23 @@ const logoutByRefreshToken = async (refreshToken, { all = false } = {}) => {
             );
         });
 
-        const frontendUrl =
-            process.env.FRONTEND_URL;
-
-        if (!frontendUrl) {
-            throw new Error(
-                'FRONTEND_URL environment variable is required.'
-            );
-        }
-
-        const resetUrl =`${frontendUrl}/reset-password?token=${encodeURIComponent(plainToken)}`;
-
+        const frontendUrl = getFrontendUrl();
+        const resetUrl = `${frontendUrl}/set-password?token=${encodeURIComponent(plainToken)}`;
+        const appName = getAppName();
 
         try {
             await sendMail({
                 to: user.email,
-                subject: `Password Reset Request - ${process.env.APP_NAME || 'Application'}`,
-                html: `
-                <h2>Password Reset Request</h2>
-                <p>You requested to reset your password.</p>
-                <p>
-                    <a href="${resetUrl}"
-                    target="_blank"
-                    rel="noopener noreferrer">
-                        Reset Password
-                    </a>
-                </p>
-                <p>This link expires in ${RESET_TOKEN_EXPIRY_MINUTES} minutes.</p>
-                <p>If you did not request this, you can safely ignore this email.</p>
-            `
+                subject: `Password Reset Request - ${appName}`,
+                html: renderEmailTemplate({
+                    title: 'Password Reset Request',
+                    subtitle: `${appName} Account Security`,
+                    greeting: 'Hello,',
+                    bodyHtml: `<p style="margin:0 0 12px;">We received a request to reset the password for your ${escapeHtml(appName)} account (${escapeHtml(user.email)}). Click below to set a new password.</p>`,
+                    ctaLabel: 'Reset Password',
+                    ctaUrl: resetUrl,
+                    footerNote: `This link expires in ${RESET_TOKEN_EXPIRY_MINUTES} minutes. If you did not request a password reset, you can safely ignore this email.`,
+                }),
             });
         } catch (mailError) {
             // Log and swallow. The caller must not be able to distinguish
@@ -2251,5 +2234,6 @@ const getUserProfile = async (userId) => {
         deactivateUserPortal,
         createUserPortalAccess,
 
-        generateDefaultPassword
+        generateDefaultPassword,
+        hashToken
     };

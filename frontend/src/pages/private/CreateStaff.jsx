@@ -14,6 +14,8 @@ import Button from '../../components/ui/Button';
 import { usePrivateQuery } from '../../hooks/usePrivateQuery';
 import { usePrivateMutation } from '../../hooks/usePrivateMutation';
 import useAxiosPrivate from '../../hooks/useAxiosPrivate';
+import StaffAssignmentsSection from '../../components/staff/StaffAssignmentsSection';
+import { validateStaffAssignments } from '../../components/staff/staffAssignments.helpers';
 import styles from './styles/CreateStaff.module.css';
 
 // ----------------------------------------------------------------------------
@@ -70,7 +72,7 @@ const CreateStaff = () => {
     staff_id: "", email: '', first_name: '', middle_name: '', last_name: '',
     title: '', rank: '', gender: '', date_of_birth: '', user_type: 'employee',
     employment_date: '', employment_status: 'active',
-    contacts: [], identifications: [], addresses: [], education: [],
+    contacts: [], identifications: [], addresses: [], education: [], assignments: [],
     role_ids: [], permission_ids: [],
   });
 
@@ -246,6 +248,13 @@ const CreateStaff = () => {
       return;
     }
 
+    const assignmentError = validateStaffAssignments(formData.assignments);
+    if (assignmentError) {
+      setActiveTab('details');
+      toast.error(assignmentError);
+      return;
+    }
+
     setErrors({});
 
     // Build the permission overrides for the backend
@@ -270,6 +279,12 @@ const CreateStaff = () => {
 
     const payload = {
       ...formData,
+      assignments: formData.assignments.map((a) => ({
+        ...a,
+        reports_to_staff_id: a.reports_to_staff_id || null,
+        effective_from: a.effective_from || null,
+        effective_to: a.effective_to || null,
+      })),
       permission_overrides: { granted, denied }
     };
 
@@ -441,6 +456,11 @@ const CreateStaff = () => {
                     <button type="button" className={styles.removeBtn} onClick={() => removeItem('education', i)}><FiTrash2 /></button>
                   </div>
                 ))}
+
+                <StaffAssignmentsSection
+                  assignments={formData.assignments}
+                  onChange={(next) => setFormData((p) => ({ ...p, assignments: next }))}
+                />
 
               </motion.div>
             )}

@@ -3,11 +3,11 @@
   margin-left: 0.5rem;
   min-width: 12rem;
   max-width: 18rem;
-  background-color: white;
+  background-color: #0f3b40;
   box-shadow:
-    0 20px 25px -5px rgba(0, 0, 0, 0.1),
-    0 10px 10px -5px rgba(0, 0, 0, 0.04);
-  border: 1px solid #f3f4f6;
+    0 20px 25px -5px rgba(0, 0, 0, 0.28),
+    0 10px 10px -5px rgba(0, 0, 0, 0.16);
+  border: 1px solid rgba(184, 204, 133, 0.28);
   border-radius: 0.5rem;
   padding: 0.5rem 0;
   z-index: 100;
@@ -16,14 +16,15 @@
 }
 
 .portalLabel {
-  padding: 0.25rem 1rem;
+  padding: 0.25rem 1rem 0.4rem;
   font-size: 0.625rem;
   line-height: 0.875rem;
   text-transform: uppercase;
   font-weight: 700;
-  color: #9ca3af;
-  border-bottom: 1px solid #f9fafb;
-  margin-bottom: 0.25rem;
+  letter-spacing: 0.05em;
+  color: #b8cc85;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  margin-bottom: 0.35rem;
 }
 
 .portalContent {

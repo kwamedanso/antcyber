@@ -1,0 +1,164 @@
+.sectionWrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.sectionTitle {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #1a1a1a;
+    margin: 0;
+}
+
+.helper {
+    margin: 0.15rem 0 0 0;
+    font-size: 0.78rem;
+    color: #6b7280;
+}
+
+.addBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    background: none;
+    border: none;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #7c9440;
+    cursor: pointer;
+}
+
+.addBtn:hover {
+    color: #1a1a1a;
+}
+
+.emptyState {
+    padding: 0.9rem 1rem;
+    border: 1px dashed #d1d5db;
+    border-radius: 0.5rem;
+    background-color: #fafafa;
+    font-size: 0.8125rem;
+    color: #6b7280;
+}
+
+.card {
+    border: 1px solid #e5e7eb;
+    border-radius: 0.625rem;
+    padding: 0.9rem 1rem;
+    background-color: #fafafa;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.cardHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.cardLabel {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #374151;
+}
+
+.primaryTag {
+    padding: 0.12rem 0.45rem;
+    border-radius: 9999px;
+    background-color: #dbeafe;
+    color: #1d4ed8;
+    font-size: 0.68rem;
+    font-weight: 600;
+}
+
+.leadTag {
+    padding: 0.12rem 0.45rem;
+    border-radius: 9999px;
+    background-color: #f1f5e9;
+    color: #4d631d;
+    font-size: 0.68rem;
+    font-weight: 600;
+}
+
+.removeBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #fef2f2;
+    color: #e11d48;
+    border: none;
+    border-radius: 0.375rem;
+    padding: 0.4rem 0.5rem;
+    cursor: pointer;
+}
+
+.removeBtn:hover {
+    background: #fee2e2;
+}
+
+.gridTwo {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.75rem;
+}
+
+.fieldCol {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.fieldLabel {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #4b5563;
+}
+
+.select,
+.input {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 0.375rem;
+    font-size: 0.8125rem;
+    background-color: #ffffff;
+    color: #1a1a1a;
+    outline: none;
+}
+
+.select:focus,
+.input:focus {
+    border-color: #b8cc85;
+}
+
+.togglesRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    padding-top: 0.25rem;
+}
+
+.checkboxLabel {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: #374151;
+    cursor: pointer;
+}

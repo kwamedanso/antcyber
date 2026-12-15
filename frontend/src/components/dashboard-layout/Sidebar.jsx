@@ -9,6 +9,7 @@ import useAuth from '../../hooks/useAuth';
 import usePermissions from '../../hooks/usePermissions';
 import { filterItems } from '../../hooks/useItemAllowed';
 import { sidebarConfig } from './sidebar.config';
+import logoFavicon from '../../assets/favicon.jpg';
 import styles from './styles/Sidebar.module.css';
 
 // ============================================================================
@@ -86,7 +87,13 @@ const Sidebar = ({ isCollapsed, setCollapsed, isMobileOpen, setMobileOpen }) => 
         <div className={styles.sidebarHeader}>
           <div className={styles.workspaceContainer}>
             <div className={styles.workspaceTrigger}>
-              <div className={styles.workspaceIcon}>ACE</div>
+              <div className={styles.workspaceIcon}>
+                <img
+                  src={logoFavicon}
+                  alt="Ant Cyber Logo"
+                  className={styles.workspaceLogoImg}
+                />
+              </div>
               {!isCollapsed && (
                 <div className={styles.workspaceInfo}>
                   <h1 className={styles.workspaceName}>ACE WORKFORCE</h1>

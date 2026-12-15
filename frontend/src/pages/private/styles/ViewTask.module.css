@@ -429,3 +429,155 @@
         justify-content: flex-end;
     }
 }
+
+.deadlineRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.deadlineBadge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.originalDue {
+    font-size: 0.75rem;
+    color: #6b7280;
+}
+
+.extensionBanner {
+    margin: 0 2rem 1.5rem;
+    padding: 1rem 1.25rem;
+    border-radius: 0.75rem;
+    background-color: #eff6ff;
+    border: 1px solid #bfdbfe;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.extensionBannerHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.extensionBannerTitle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: #1e40af;
+}
+
+.extensionBannerBody {
+    font-size: 0.8125rem;
+    color: #1f2937;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.extensionBannerActions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.extensionBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.55rem 0.95rem;
+    border-radius: 0.5rem;
+    border: 1px solid #f59e0b;
+    background-color: #fffbeb;
+    color: #b45309;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.extensionBtn:hover {
+    background-color: #fef3c7;
+}
+
+.reviewExtBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 0.45rem;
+    border: none;
+    background-color: #2563eb;
+    color: #ffffff;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.reviewExtBtn:hover {
+    background-color: #1d4ed8;
+}
+
+.cancelExtBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 0.45rem;
+    border: 1px solid #fca5a5;
+    background-color: #ffffff;
+    color: #dc2626;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cancelExtBtn:hover {
+    background-color: #fef2f2;
+}
+
+.extensionHistoryList {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.extensionHistoryItem {
+    border: 1px solid #e5e7eb;
+    border-radius: 0.6rem;
+    padding: 0.85rem 1rem;
+    background-color: #f9fafb;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.8125rem;
+}
+
+.extensionHistoryTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.extStatusPill {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}

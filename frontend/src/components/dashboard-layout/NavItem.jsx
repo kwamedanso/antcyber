@@ -80,7 +80,7 @@ const NavItem = ({
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         onClick={(e) => {
-          if (hasChildren && !isCollapsed) {
+          if (hasChildren) {
             e.preventDefault();
             setIsOpen((v) => !v);
           }
@@ -113,7 +113,7 @@ const NavItem = ({
   return (
     <div className={styles.navItemContainer}>
       {isCollapsed ? (
-        <Tooltip text={label} show={isHovered}>
+        <Tooltip text={label} show={isHovered && !isOpen}>
           <NavLink to={hasChildren ? '#' : to} className={styles.navLink}>
             {({ isActive }) => renderContent(isActive)}
           </NavLink>

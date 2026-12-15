@@ -1,7 +1,6 @@
 // pages/staff/ViewStaff.jsx
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { format } from 'date-fns';
 import {
   FiArrowLeft,
@@ -10,9 +9,10 @@ import {
   FiPhone,
   FiBriefcase,
   FiEdit2,
-  FiMail,
   FiShield,
   FiExternalLink,
+  FiGitBranch,
+  FiBookOpen,
 } from 'react-icons/fi';
 import Button from '../../components/ui/Button';
 import { usePrivateQuery } from '../../hooks/usePrivateQuery';
@@ -21,6 +21,7 @@ import styles from './styles/ViewStaff.module.css';
 const ViewStaff = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [nowMs] = useState(() => Date.now());
 
   useEffect(() => {
     document.title = 'View Staff | Ant Cyber Portal';
@@ -68,13 +69,15 @@ const ViewStaff = () => {
   // Extract data
   const primaryEmail = staff.contacts?.find(c => c.contact_type === 'email' && c.is_primary)?.value || staff.email;
   const primaryPhone = staff.contacts?.find(c => c.contact_type === 'phone')?.value || 'Not Provided';
-  const residentialAddress = staff.addresses?.find(a => a.address_type === 'residential');
+  const extraContacts = (staff.contacts || []).filter(
+    (c) => !(c.contact_type === 'email' && c.is_primary)
+  );
   
   // Calculate age if DOB exists
   let age = null;
   if (staff.date_of_birth) {
     const birthDate = new Date(staff.date_of_birth);
-    const ageDifMs = Date.now() - birthDate.getTime();
+    const ageDifMs = nowMs - birthDate.getTime();
     const ageDate = new Date(ageDifMs);
     age = Math.abs(ageDate.getUTCFullYear() - 1970);
   }
@@ -94,11 +97,7 @@ const ViewStaff = () => {
         </div>
 
         {/* Dashboard Grid */}
-        <motion.div 
-          className={styles.gridContainer}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
+        <div className={styles.gridContainer}>
           {/* ================================================================
               LEFT COLUMN
               ================================================================ */}
@@ -182,6 +181,48 @@ const ViewStaff = () => {
               </div>
             </div>
 
+            {/* Education & Qualifications */}
+            <div className={styles.card}>
+              <div className={styles.cardHeader}>
+                <div className={styles.cardTitleGroup}>
+                  <FiBookOpen className={styles.cardIcon} />
+                  <h2 className={styles.cardTitle}>Education &amp; Qualifications</h2>
+                </div>
+                <button className={styles.editBtn} onClick={() => navigate(`/admin/staff/${staff.staff_id}/edit`)}>
+                  <FiEdit2 size={12} /> Edit
+                </button>
+              </div>
+              <div className={styles.cardBody}>
+                {staff.education && staff.education.length > 0 ? (
+                  <div className={styles.recordList}>
+                    {staff.education.map((edu, idx) => (
+                      <div key={edu.id || idx} className={styles.recordItem}>
+                        <div className={styles.recordTop}>
+                          <span className={styles.recordTitle}>{edu.qualification_name}</span>
+                          <span className={styles.typePill}>
+                            {edu.qualification_type?.replace('_', ' ') || 'Qualification'}
+                          </span>
+                        </div>
+                        <p className={styles.recordSub}>{edu.institution_name}</p>
+                        {(edu.start_year || edu.end_year || edu.grade_obtained) && (
+                          <div className={styles.recordMeta}>
+                            {(edu.start_year || edu.end_year) && (
+                              <span>
+                                {edu.start_year || '—'} – {edu.end_year || 'Present'}
+                              </span>
+                            )}
+                            {edu.grade_obtained && <span>Grade: {edu.grade_obtained}</span>}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className={styles.emptyText}>No education records recorded.</p>
+                )}
+              </div>
+            </div>
+
           </div>
 
           {/* ================================================================
@@ -213,7 +254,104 @@ const ViewStaff = () => {
                       <span className={styles.contactValue}>{primaryEmail}</span>
                     </div>
                   </div>
+                  {extraContacts.length > 0 && (
+                    <div className={styles.extraContacts}>
+                      <span className={styles.infoLabel}>Additional Contacts</span>
+                      <div className={styles.extraContactList}>
+                        {extraContacts.map((c, idx) => (
+                          <div key={c.id || idx} className={styles.extraContactItem}>
+                            <span className={styles.extraContactType}>
+                              {c.contact_type?.replace('_', ' ')}:
+                            </span>
+                            <span className={styles.infoValue}>{c.value}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
+              </div>
+            </div>
+
+            {/* Divisions & Reporting Structure */}
+            <div className={styles.card}>
+              <div className={styles.cardHeader}>
+                <div className={styles.cardTitleGroup}>
+                  <FiGitBranch className={styles.cardIcon} />
+                  <h2 className={styles.cardTitle}>Divisions &amp; Reporting</h2>
+                </div>
+                <button className={styles.editBtn} onClick={() => navigate(`/admin/staff/${staff.staff_id}/edit`)}>
+                  <FiEdit2 size={12} /> Edit
+                </button>
+              </div>
+              <div className={styles.cardBody}>
+                {staff.assignments && staff.assignments.length > 0 ? (
+                  <div className={styles.recordList}>
+                    {staff.assignments.map((assign, idx) => {
+                      const isActiveAssignment = !assign.effective_to;
+                      return (
+                        <div key={assign.id || idx} className={styles.recordItem}>
+                          <div className={styles.recordTop}>
+                            <span className={styles.recordTitle}>
+                              {assign.org_unit_code ? `[${assign.org_unit_code}] ` : ''}
+                              {assign.org_unit_name}
+                            </span>
+                            <div className={styles.badgeRow}>
+                              {assign.is_primary && isActiveAssignment && (
+                                <span className={styles.primaryPill}>Primary</span>
+                              )}
+                              {assign.is_unit_lead && (
+                                <span className={styles.leadPill}>Unit Lead</span>
+                              )}
+                              {!isActiveAssignment && (
+                                <span className={styles.mutedPill}>Ended</span>
+                              )}
+                            </div>
+                          </div>
+                          <div className={styles.recordMeta}>
+                            <span style={{ textTransform: 'capitalize' }}>
+                              {assign.org_unit_type || 'Unit'}
+                            </span>
+                            <span>
+                              Reports to:{' '}
+                              {assign.reports_to_name ? (
+                                assign.reports_to_code ? (
+                                  <button
+                                    type="button"
+                                    className={styles.inlineLink}
+                                    onClick={() => navigate(`/admin/staff/${assign.reports_to_code}`)}
+                                  >
+                                    {assign.reports_to_name} ({assign.reports_to_code})
+                                  </button>
+                                ) : (
+                                  assign.reports_to_name
+                                )
+                              ) : (
+                                'Top-level / None'
+                              )}
+                            </span>
+                          </div>
+                          {(assign.effective_from || assign.effective_to) && (
+                            <div className={styles.recordMeta}>
+                              <span>
+                                Effective:{' '}
+                                {assign.effective_from
+                                  ? format(new Date(assign.effective_from), 'dd MMM yyyy')
+                                  : '—'}{' '}
+                                →{' '}
+                                {assign.effective_to
+                                  ? format(new Date(assign.effective_to), 'dd MMM yyyy')
+                                  : 'Present'}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className={styles.emptyText}>No division or reporting head assigned.</p>
+                )}
               </div>
             </div>
 
@@ -232,6 +370,10 @@ const ViewStaff = () => {
                     <span className={styles.infoValue}>
                       {staff.employment_date ? format(new Date(staff.employment_date), 'MMM yyyy') : 'N/A'} - Current
                     </span>
+                  </div>
+                  <div className={styles.infoItem}>
+                    <span className={styles.infoLabel}>Rank / Position</span>
+                    <span className={styles.infoValue}>{staff.rank || 'N/A'}</span>
                   </div>
                   <div className={styles.infoItem}>
                     <span className={styles.infoLabel}>User Type</span>
@@ -278,7 +420,7 @@ const ViewStaff = () => {
             </div>
 
           </div>
-        </motion.div>
+        </div>
       </div>
     </div>
   );

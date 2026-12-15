@@ -22,7 +22,7 @@ const taskSchema = z.object({
   project_id: z.string().min(1, 'Please select a project'),
   assignees: z.array(z.string()).min(1, 'Assign at least one member'),
   due_date: z.string().min(1, 'Due date is required'),
-  priority: z.enum(['low', 'medium', 'high'], {
+  priority: z.enum(['low', 'medium', 'high', 'urgent'], {
     message: 'Please select a priority',
   }),
   title: z
@@ -41,6 +41,7 @@ const PRIORITY_OPTIONS = [
   { value: 'low', label: 'Low' },
   { value: 'medium', label: 'Medium' },
   { value: 'high', label: 'High' },
+  { value: 'urgent', label: 'Urgent' },
 ];
 
 const CreateTask = () => {

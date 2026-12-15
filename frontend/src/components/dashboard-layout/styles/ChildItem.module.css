@@ -10,7 +10,7 @@
     /* paddingLeft is applied inline for depth */
     font-size: 0.8125rem;
     line-height: 1.125rem;
-    color: #6b7280;
+    color: rgba(255, 255, 255, 0.86);
     text-decoration: none;
     transition: color 0.15s ease, background-color 0.15s ease;
     cursor: pointer;
@@ -19,18 +19,19 @@
 }
 
 .link:hover {
-    color: #111827;
-    background-color: #f9fafb;
+    color: #ffffff;
+    background-color: rgba(184, 204, 133, 0.16);
 }
 
 .linkActive {
-    color: #143b25;
-    font-weight: 500;
+    color: #d6e5ae;
+    background-color: rgba(184, 204, 133, 0.2);
+    font-weight: 600;
 }
 
 .linkActive:hover {
-    color: #143b25;
-    background-color: #eef2ff;
+    color: #eaf2d2;
+    background-color: rgba(184, 204, 133, 0.28);
 }
 
 .linkInactive {
@@ -46,7 +47,7 @@
 }
 
 .branchToggle:focus-visible {
-    outline: 2px solid #143b25;
+    outline: 2px solid #b8cc85;
     outline-offset: 1px;
 }
 
@@ -70,7 +71,7 @@
 .chevron {
     display: flex;
     align-items: center;
-    color: #9ca3af;
+    color: rgba(255, 255, 255, 0.68);
     flex-shrink: 0;
     margin-left: 0.25rem;
 }

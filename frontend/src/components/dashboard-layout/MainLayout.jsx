@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import Header from './Header';
 import Sidebar from './Sidebar';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
+import Loader from '../loader/Loader';
 import styles from './styles/MainLayout.module.css';
 
 const MainLayout = () => {
   const [isCollapsed, setCollapsed] = useState(false);
   const [isMobileOpen, setMobileOpen] = useState(false);
+  const location = useLocation();
 
   return (
     <div className={styles.mainLayout}>
@@ -25,8 +27,10 @@ const MainLayout = () => {
         />
         
         <main className={styles.mainContent}>
-          <div>
-            <Outlet />
+          <div style={{ height: '100%' }}>
+            <Suspense key={location.pathname} fallback={<Loader fullScreen={false} />}>
+              <Outlet />
+            </Suspense>
           </div>
         </main>
       </div>

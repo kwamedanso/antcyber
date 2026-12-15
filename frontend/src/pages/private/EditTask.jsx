@@ -22,7 +22,7 @@ const taskSchema = z.object({
   project_id: z.string().min(1, 'Please select a project'),
   assignees: z.array(z.string()).min(1, 'Assign at least one member'),
   due_date: z.string().min(1, 'Due date is required'),
-  priority: z.enum(['low', 'medium', 'high'], {
+  priority: z.enum(['low', 'medium', 'high', 'urgent'], {
     message: 'Please select a priority',
   }),
   status: z.enum(['todo', 'in_progress', 'blocked', 'done', 'cancelled'], {
@@ -44,6 +44,7 @@ const PRIORITY_OPTIONS = [
   { value: 'low', label: 'Low' },
   { value: 'medium', label: 'Medium' },
   { value: 'high', label: 'High' },
+  { value: 'urgent', label: 'Urgent' },
 ];
 
 const STATUS_OPTIONS = [
@@ -390,6 +391,31 @@ const EditTask = () => {
                 />
                 {errors.due_date && (
                   <span className={styles.errorText}>{errors.due_date}</span>
+                )}
+                {existingTask?.original_due_date && (
+                  <span style={{ display: 'block', marginTop: '0.25rem', fontSize: '0.75rem', color: '#6b7280' }}>
+                    Original due date: {existingTask.original_due_date.split('T')[0]}
+                  </span>
+                )}
+                {existingTask?.pending_extension && (
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/admin/tasks/${id}`)}
+                    style={{
+                      marginTop: '0.35rem',
+                      background: 'none',
+                      border: 'none',
+                      padding: 0,
+                      fontSize: '0.75rem',
+                      fontWeight: 600,
+                      color: '#2563eb',
+                      cursor: 'pointer',
+                      textDecoration: 'underline',
+                      textAlign: 'left',
+                    }}
+                  >
+                    Pending extension to {existingTask.pending_extension.requested_due_date?.split('T')[0]} — review on task page
+                  </button>
                 )}
               </div>
 

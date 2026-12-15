@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { FiFolder, FiClock, FiStar, FiLogOut } from 'react-icons/fi';
+import { FiFolder, FiClock, FiStar, FiLogOut, FiUser } from 'react-icons/fi';
 import styles from './styles/ProfileMenu.module.css';
 import useAuth from '../../hooks/useAuth';
 import useAxiosPrivate from '../../hooks/useAxiosPrivate'
@@ -14,7 +14,7 @@ const getInitials = (first, last) => {
   const b = l[0]?.toUpperCase() || '';
   return (a + b) || '?';
 };
-const ProfileMenu = ({ isOpen, direction = "up" }) => {
+const ProfileMenu = ({ isOpen, direction = "up", onClose }) => {
   const { auth, setAuth } = useAuth();
   const navigate = useNavigate();
   const user = auth?.user;
@@ -57,6 +57,19 @@ const ProfileMenu = ({ isOpen, direction = "up" }) => {
           </div>
         </div>
         
+        <div className={styles.menuSection}>
+          <button
+            type="button"
+            className={styles.menuButton}
+            onClick={() => {
+              navigate('/admin/profile');
+              onClose?.();
+            }}
+          >
+            <FiUser size={16} /> My Profile
+          </button>
+        </div>
+
         {/* <div className={styles.menuSection}>
           <button className={styles.menuButton}>
             <FiFolder size={16} /> Integrations

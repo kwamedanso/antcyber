@@ -1,24 +1,24 @@
 /* components/dashboard-layout/styles/NavItem.module.css */
 
 .navItemContainer {
-  /* ---- Ant Cyber color tokens ---- */
-  --ac-sage: var(--app-sage, #c1d195);
-  --ac-teal: var(--app-teal, #779296);
-  --ac-emerald: var(--app-emerald, #143b25);
-  --ac-gray: var(--app-gray, #aab3b7);
+  /* ---- Ant Cyber dark teal & light olive green tokens ---- */
+  --ac-sage: var(--app-sage, #b8cc85);
+  --ac-teal: #0f3b40;
+  --ac-emerald: #0a2a2e;
+  --ac-gray: rgba(255, 255, 255, 0.65);
 
   /* ---- derived tokens ---- */
-  --sb-bg: var(--app-surface, #ffffff);
-  --sb-text: var(--app-text, #1f2a2e);
-  --sb-text-muted: var(--ac-gray);
-  --sb-text-subtle: color-mix(in srgb, var(--ac-teal) 70%, #1f2a2e);
-  --sb-hover: color-mix(in srgb, var(--ac-sage) 35%, transparent);
-  --sb-hover-text: var(--ac-teal);
-  --sb-accent: var(--ac-teal);
-  --sb-accent-soft: color-mix(in srgb, var(--ac-sage) 55%, transparent);
-  --sb-border: color-mix(in srgb, var(--ac-gray) 35%, transparent);
-  --sb-border-strong: color-mix(in srgb, var(--ac-gray) 55%, transparent);
-  --sb-kbd-bg: color-mix(in srgb, var(--ac-sage) 20%, transparent);
+  --sb-bg: #0f3b40;
+  --sb-text: #ffffff;
+  --sb-text-muted: rgba(255, 255, 255, 0.68);
+  --sb-text-subtle: rgba(255, 255, 255, 0.92);
+  --sb-hover: rgba(184, 204, 133, 0.16);
+  --sb-hover-text: #d6e5ae;
+  --sb-accent: #0b2e33;
+  --sb-accent-soft: #b8cc85;
+  --sb-border: rgba(184, 204, 133, 0.35);
+  --sb-border-strong: rgba(184, 204, 133, 0.45);
+  --sb-kbd-bg: rgba(184, 204, 133, 0.18);
 
   position: relative;
   margin-bottom: 0.25rem;
@@ -56,6 +56,10 @@
   background-color: var(--sb-accent-soft);
   color: var(--sb-accent);
   font-weight: 600;
+}
+
+.active .chevronWrapper {
+  color: var(--sb-accent);
 }
 
 .iconWrapper {

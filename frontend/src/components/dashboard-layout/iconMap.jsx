@@ -1,20 +1,31 @@
 // utils/iconMap.util.js
 import {
-  FiInbox, FiUsers, FiUserPlus, FiShield,
+  FiInbox, FiMail, FiUser, FiUsers, FiUserPlus, FiShield, FiGitBranch,
   FiBriefcase, FiFileText, FiClipboard,
   FiAward, FiCheckSquare, FiAlertCircle, FiCalendar,
   FiGrid, FiLayers, FiDollarSign, FiMapPin,
-  FiTool, FiGlobe, FiCreditCard, FiHome, FiSettings
+  FiTool, FiGlobe, FiCreditCard, FiHome, FiSettings,
+  FiClock, FiUserCheck, FiBarChart2, FiSun
 } from 'react-icons/fi';
 
 import { FaTasks,FaProjectDiagram  } from 'react-icons/fa';
 import { HiOutlineDocumentReport } from "react-icons/hi";
 import { CgNotes } from "react-icons/cg";
-import { LiaUserCheckSolid } from "react-icons/lia";
+import {
+  LuCalendarClock,
+  LuClipboardCheck,
+  LuCalendarRange,
+  LuSlidersHorizontal,
+  LuCalendarPlus,
+} from "react-icons/lu";
+
 
 
 const ICON_MAP = {
   dashboard:  FiInbox,
+  mail:       FiMail,
+  org:        FiGitBranch,
+  user:       FiUser,
   users:      FiUsers,
   user_plus:  FiUserPlus,
   shield:     FiShield,
@@ -36,7 +47,15 @@ const ICON_MAP = {
   tasks:      FaTasks,
   project_diagram: FaProjectDiagram,
   report: CgNotes,
-  attendance: LiaUserCheckSolid
+  attendance: FiClock,
+  my_attendance: FiUserCheck,
+  staff_attendance: LuClipboardCheck,
+  leave: LuCalendarClock,
+  staff_leave: LuCalendarRange,
+  leave_types: LuSlidersHorizontal,
+  leave_balances: FiBarChart2,
+  my_leave: LuCalendarPlus,
+  public_holidays: FiSun
 };
 
 /**

@@ -12,3 +12,5 @@ const setPassword = async (req, res, next) => {
     next(error);
   }
 };
+
+module.exports = { setPassword };

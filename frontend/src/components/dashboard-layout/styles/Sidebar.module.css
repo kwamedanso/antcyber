@@ -1,42 +1,40 @@
 /* components/dashboard-layout/styles/Sidebar.module.css */
 
 .sidebar {
-  /* ---- Ant Cyber color tokens ---- */
-  --ac-sage: var(--app-sage, #c1d195);
-  /* light accent tint   */
-  --ac-teal: var(--app-teal, #779296);
-  /* primary accent      */
-  --ac-emerald: var(--app-emerald, #143b25);
-  /* emerald green       */
-  --ac-gray: var(--app-gray, #aab3b7);
-  /* cool neutral        */
+  /* ---- Ant Cyber dark teal & light olive green tokens ---- */
+  --ac-sage: var(--app-sage, #b8cc85);
+  --ac-olive-light: #d6e5ae;
+  --ac-teal: #0f3b40;
+  --ac-emerald: #0a2a2e;
+  --ac-gray: rgba(255, 255, 255, 0.68);
 
   /* ---- derived tokens ---- */
-  --sb-bg: var(--app-surface, #ffffff);
-  --sb-border: color-mix(in srgb, var(--ac-gray) 35%, transparent);
-  --sb-text: var(--app-text, #1f2a2e);
-  --sb-text-muted: var(--ac-gray);
-  --sb-text-subtle: color-mix(in srgb, var(--ac-teal) 70%, #1f2a2e);
-  --sb-hover: color-mix(in srgb, var(--ac-sage) 35%, transparent);
-  --sb-accent: var(--ac-teal);
-  --sb-accent-contrast: #ffffff;
-  --sb-accent-soft: color-mix(in srgb, var(--ac-sage) 55%, transparent);
-  --sb-accent-shadow: color-mix(in srgb, var(--ac-teal) 25%, transparent);
-  --sb-scrollbar: color-mix(in srgb, var(--ac-gray) 40%, transparent);
-  --sb-scrollbar-hover: color-mix(in srgb, var(--ac-gray) 60%, transparent);
-  --sb-overlay: color-mix(in srgb, #1f2a2e 35%, transparent);
+  --sb-bg: linear-gradient(180deg, #114248 0%, #0b2e33 100%);
+  --sb-border: rgba(184, 204, 133, 0.22);
+  --sb-text: #ffffff;
+  --sb-text-muted: rgba(255, 255, 255, 0.72);
+  --sb-text-subtle: rgba(255, 255, 255, 0.92);
+  --sb-hover: rgba(184, 204, 133, 0.16);
+  --sb-accent: #b8cc85;
+  --sb-accent-contrast: #0b2e33;
+  --sb-accent-soft: rgba(184, 204, 133, 0.22);
+  --sb-accent-shadow: rgba(0, 0, 0, 0.25);
+  --sb-scrollbar: rgba(184, 204, 133, 0.3);
+  --sb-scrollbar-hover: rgba(184, 204, 133, 0.5);
+  --sb-overlay: color-mix(in srgb, #0b2e33 45%, transparent);
 
   position: fixed;
   top: 0;
   left: 0;
   height: 100dvh;
-  background-color: var(--sb-bg);
+  background: var(--sb-bg);
+  background-color: #0f3b40;
   border-right: 1px solid var(--sb-border);
   display: flex;
   flex-direction: column;
   z-index: 70;
   transition: all 0.1s linear;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
 }
 
 @media (min-width: 1024px) {
@@ -87,16 +85,24 @@
 .workspaceIcon {
   width: 2.5rem;
   height: 2.5rem;
-  background: linear-gradient(135deg, var(--ac-teal) 0%, var(--ac-emerald) 100%);
+  background-color: #07272b;
+  border: 1px solid rgba(184, 204, 133, 0.28);
   border-radius: 0.75rem;
+  padding: 0.2rem;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 1.125rem;
   flex-shrink: 0;
-  box-shadow: 0 10px 15px -3px var(--sb-accent-shadow);
+  box-shadow: 0 8px 16px -3px var(--sb-accent-shadow);
+}
+
+.workspaceLogoImg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  border-radius: 0.5rem;
 }
 
 .workspaceInfo {
@@ -174,8 +180,8 @@
   line-height: 0.875rem;
   text-transform: uppercase;
   font-weight: 700;
-  color: var(--sb-text-muted);
-  letter-spacing: 0.025em;
+  color: var(--ac-sage);
+  letter-spacing: 0.06em;
 }
 
 .addIcon {
@@ -195,7 +201,7 @@
 .sidebarFooter {
   padding: 1rem;
   border-top: 1px solid var(--sb-border);
-  background-color: var(--sb-bg);
+  background-color: rgba(8, 33, 37, 0.45);
 }
 
 .footerNav {
@@ -234,14 +240,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--ac-teal) 0%, var(--ac-emerald) 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #c9dc98 0%, #9db562 100%);
+  color: #0b2e33;
   font-weight: 700;
   font-size: 0.75rem;
   letter-spacing: 0.025em;
   flex-shrink: 0;
   user-select: none;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.15);
 }
 
 .profileInfo {

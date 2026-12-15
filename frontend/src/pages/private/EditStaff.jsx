@@ -14,6 +14,11 @@ import Button from '../../components/ui/Button';
 import { usePrivateQuery } from '../../hooks/usePrivateQuery';
 import { usePrivateMutation } from '../../hooks/usePrivateMutation';
 import useAxiosPrivate from '../../hooks/useAxiosPrivate';
+import StaffAssignmentsSection from '../../components/staff/StaffAssignmentsSection';
+import {
+  normalizeAssignmentsForForm,
+  validateStaffAssignments,
+} from '../../components/staff/staffAssignments.helpers';
 import styles from './styles/EditStaff.module.css';
 
 // ----------------------------------------------------------------------------
@@ -70,7 +75,7 @@ const EditStaff = () => {
     staff_id: "", first_name: '', middle_name: '', last_name: '',
     title: '', rank: '', gender: '', date_of_birth: '', 
     employment_date: '', employment_status: 'active',
-    contacts: [], identifications: [], addresses: [], education: [],
+    contacts: [], identifications: [], addresses: [], education: [], assignments: [],
     role_ids: [], permission_ids: [],
   });
 
@@ -137,6 +142,7 @@ const EditStaff = () => {
         identifications: staff.identifications || [],
         addresses: staff.addresses || [],
         education: staff.education || [],
+        assignments: normalizeAssignmentsForForm(staff.assignments),
         role_ids: userAccess.role_ids || [],
         permission_ids: userAccess.permission_ids || [],
       });
@@ -310,6 +316,13 @@ const EditStaff = () => {
       return;
     }
 
+    const assignmentError = validateStaffAssignments(formData.assignments);
+    if (assignmentError) {
+      setActiveTab('details');
+      toast.error(assignmentError);
+      return;
+    }
+
     setErrors({});
 
     // 3. Build the permission overrides object for the backend
@@ -336,6 +349,12 @@ const EditStaff = () => {
 
     const payload = {
       ...formData,
+      assignments: formData.assignments.map((a) => ({
+        ...a,
+        reports_to_staff_id: a.reports_to_staff_id || null,
+        effective_from: a.effective_from || null,
+        effective_to: a.effective_to || null,
+      })),
       permission_overrides: { granted, denied }
     };
 
@@ -502,6 +521,11 @@ const EditStaff = () => {
                     <button type="button" className={styles.removeBtn} onClick={() => removeItem('education', i)}><FiTrash2 /></button>
                   </div>
                 ))}
+                <StaffAssignmentsSection
+                  assignments={formData.assignments}
+                  onChange={(next) => setFormData((p) => ({ ...p, assignments: next }))}
+                  currentStaffUuid={staff?.id}
+                />
               </motion.div>
             )}
 

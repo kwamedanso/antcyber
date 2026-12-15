@@ -55,7 +55,10 @@ const requireRole = (role) => {
     };
 };
 
+const rbac = require('./rbac');
+
 module.exports = {
     authenticateToken,
     requireRole,
+    ...rbac,
 };

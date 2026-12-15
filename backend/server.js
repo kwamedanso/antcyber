@@ -65,6 +65,13 @@ app.use('/api/staff', require('./routes/staff'));
 app.use('/api/notifications', require('./routes/notification'));
 app.use("/api/setup", require("./routes/setup"));
 app.use('/api/attendance', require('./routes/attendance'));
+app.use('/api/leave/holidays', require('./routes/publicHoliday'))
+app.use('/api/leave/types', require('./routes/leaveTypes'))
+app.use('/api/leave/requests', require('./routes/leaveRequests'))
+app.use('/api/leave/balances', require('./routes/leaveBalances'))
+app.use('/api/contact', require('./routes/contact'));
+app.use('/api/org-units', require('./routes/org'));
+
 
 
 

@@ -13,3 +13,5 @@ const forgotPassword = async (req, res, next) => {
     next(error);
   }
 };
+
+module.exports = { forgotPassword };

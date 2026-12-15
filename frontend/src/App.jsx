@@ -1,21 +1,25 @@
 import { lazy, Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
-import { createBrowserRouter, RouterProvider, ScrollRestoration, Outlet } from "react-router-dom"; // Added Outlet
+import { createBrowserRouter, RouterProvider, ScrollRestoration, Outlet, useLocation } from "react-router-dom";
 import ProtectedRoutes from "./utils/ProtectedRoutes";
 import { AuthProvider } from "./utils/AuthProvider";
 import AuthInitializer from "./utils/AuthInitializer";
 import Authorize from "./utils/Authorize";
+import RequirePermission from "./utils/RequirePermission";
+import Loader from "./components/loader/Loader";
 
 const Home = lazy(() => import("./pages/public/Home"));
 const Login = lazy(() => import("./pages/public/Login"));
 const Register = lazy(() => import("./pages/public/Register"));
 const MainLayout = lazy(() => import("./components/dashboard-layout/MainLayout"));
 const Dashboard = lazy(() => import("./pages/private/Dashboard"));
+const Profile = lazy(() => import("./pages/private/Profile"));
+const ContactMessages = lazy(() => import("./pages/private/ContactMessages"));
+const OrgStructure = lazy(() => import("./pages/private/OrgStructure"));
 const Users = lazy(() => import("./pages/private/Users"));
-const CreateUser = lazy(() => import("./pages/private/CreateUser"));
+// const CreateUser = lazy(() => import("./pages/private/CreateUser"));
 const Settings = lazy(() => import("./pages/private/Settings"));
 const NotFound = lazy(() => import("./pages/public/NotFound"));
-const Loader = lazy(() => import("./components/loader/Loader"));
 const About = lazy(() => import("./pages/public/About"));
 const Services = lazy(() => import("./pages/public/Services"));
 const Contact = lazy(() => import("./pages/public/Contact"));
@@ -60,12 +64,31 @@ const MyAttendance = lazy(() => import("./pages/private/MyAttendance"))
 const StaffAttendance = lazy(() => import("./pages/private/StaffAttendance"))
 const AttendanceDetails = lazy(() => import("./pages/private/AttendanceDetails"))
 
+const LeaveTypes = lazy(() => import("./pages/private/leave/LeaveTypes"));
+const CreateLeaveType = lazy(() => import("./pages/private/leave/CreateLeaveType"));
+const EditLeaveType = lazy(() => import("./pages/private/leave/EditLeaveType"));
+const PublicHolidays = lazy(() => import("./pages/private/leave/PublicHolidays"));
+const LeaveRequests = lazy(() => import("./pages/private/leave/LeaveRequests"));
+const RequestLeave = lazy(() => import("./pages/private/leave/RequestLeave"));
+const LeaveRequestDetail = lazy(() => import("./pages/private/leave/LeaveRequestDetail"));
+const StaffBalances = lazy(() => import("./pages/private/leave/StaffBalances"));
+const LeaveBalances = lazy(() => import("./pages/private/leave/LeaveBalances"));
+const EditLeaveRequest = lazy(() => import("./pages/private/leave/EditLeaveRequest"));
+const MyLeaveRequests = lazy(() => import("./pages/private/leave/MyLeaveRequests"));
+
 // 1. Create a Root Layout to wrap the application and inject ScrollRestoration
 function RootLayout() {
+  const location = useLocation();
+  const suspenseKey = location.pathname.startsWith("/admin")
+    ? "admin"
+    : location.pathname;
+
   return (
     <>
       <ScrollRestoration />
-      <Outlet />
+      <Suspense key={suspenseKey} fallback={<Loader />}>
+        <Outlet />
+      </Suspense>
     </>
   );
 }
@@ -154,6 +177,10 @@ const router = createBrowserRouter([
         element: <SetPassword />,
       },
       {
+        path: "reset-password",
+        element: <SetPassword />,
+      },
+      {
         path: "forgot-password",
         element: <ForgotPassword />,
       },
@@ -175,6 +202,26 @@ const router = createBrowserRouter([
                 element: <Dashboard />,
               },
               {
+                path: "profile",
+                element: <Profile />,
+              },
+              {
+                path: "contact-messages",
+                element: (
+                  <RequirePermission any={[['contact_messages', 'view'], ['roles', 'view'], ['staff', 'view']]}>
+                    <ContactMessages />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: "org-structure",
+                element: (
+                  <RequirePermission any={[['org_units', 'view'], ['staff', 'view'], ['roles', 'view']]}>
+                    <OrgStructure />
+                  </RequirePermission>
+                ),
+              },
+              {
                 path: "users",
                 element: <Users />,
               },
@@ -184,105 +231,309 @@ const router = createBrowserRouter([
               },
               {
                 path: "tasks",
-                element: <Tasks />,
+                element: (
+                  <RequirePermission resource="tasks" action="view">
+                    <Tasks />
+                  </RequirePermission>
+                ),
               },
               {
                 path: "tasks/create",
-                element: <CreateTask />,
+                element: (
+                  <RequirePermission resource="tasks" action="create">
+                    <CreateTask />
+                  </RequirePermission>
+                ),
               },
               {
                 path: "tasks/:id",
-                element: <ViewTask />,
+                element: (
+                  <RequirePermission resource="tasks" action="view">
+                    <ViewTask />
+                  </RequirePermission>
+                ),
               },
               {
                 path: "tasks/:id/edit",
-                element: <EditTask />,
+                element: (
+                  <RequirePermission resource="tasks" action="update">
+                    <EditTask />
+                  </RequirePermission>
+                ),
               },
               {
                 path: "projects",
-                element: <Projects />,
+                element: (
+                  <RequirePermission resource="projects" action="view">
+                    <Projects />
+                  </RequirePermission>
+                ),
               },
               {
                 path: "projects/create",
-                element: <CreateProject />,
+                element: (
+                  <RequirePermission resource="projects" action="create">
+                    <CreateProject />
+                  </RequirePermission>
+                ),
               },
               {
                 path: "projects/:id/edit",
-                element: <EditProject />,
+                element: (
+                  <RequirePermission resource="projects" action="update">
+                    <EditProject />
+                  </RequirePermission>
+                ),
               },
               {
                 path: "projects/:id",
-                element: <ViewProject />,
+                element: (
+                  <RequirePermission resource="projects" action="view">
+                    <ViewProject />
+                  </RequirePermission>
+                ),
               },
               {
                 path: "reports",
-                element: <Reports />,
+                element: (
+                  <RequirePermission resource="reports" action="view">
+                    <Reports />
+                  </RequirePermission>
+                ),
               },
               {
                 path: "reports/create",
-                element: <CreateReport />,
+                element: (
+                  <RequirePermission resource="reports" action="create">
+                    <CreateReport />
+                  </RequirePermission>
+                ),
               },
               {
                 path: "reports/:id/edit",
-                element: <EditReport />,
+                element: (
+                  <RequirePermission resource="reports" action="update">
+                    <EditReport />
+                  </RequirePermission>
+                ),
               },
               {
                 path: "reports/:id",
-                element: <ViewReport />,
+                element: (
+                  <RequirePermission resource="reports" action="view">
+                    <ViewReport />
+                  </RequirePermission>
+                ),
               },
               {
                 path: "roles/create",
-                element: <CreateRole />,
+                element: (
+                  <RequirePermission resource="roles" action="create">
+                    <CreateRole />
+                  </RequirePermission>
+                ),
               },
               {
                 path: "roles/:id/edit",
-                element: <EditRole />,
+                element: (
+                  <RequirePermission resource="roles" action="update">
+                    <EditRole />
+                  </RequirePermission>
+                ),
               },
               {
                 path: "roles",
-                element: <Roles />,
+                element: (
+                  <RequirePermission resource="roles" action="view">
+                    <Roles />
+                  </RequirePermission>
+                ),
               },
               {
                 path: "staff/create",
-                element: <CreateStaff />,
+                element: (
+                  <RequirePermission resource="staff" action="create">
+                    <CreateStaff />
+                  </RequirePermission>
+                ),
               },
               {
                 path: "staff/:id",
-                element: <ViewStaff />,
+                element: (
+                  <RequirePermission resource="staff" action="view">
+                    <ViewStaff />
+                  </RequirePermission>
+                ),
               },
               {
                 path: "staff/:id/edit",
-                element: <EditStaff />,
+                element: (
+                  <RequirePermission resource="staff" action="update">
+                    <EditStaff />
+                  </RequirePermission>
+                ),
               },
               {
                 path: "staff",
-                element: <Staff />,
+                element: (
+                  <RequirePermission resource="staff" action="view">
+                    <Staff />
+                  </RequirePermission>
+                ),
               },
               {
                 path: "attendance",
-                element: <Attendance />,
+                element: (
+                  <RequirePermission resource="attendance" action="view">
+                    <Attendance />
+                  </RequirePermission>
+                ),
               },
               {
                 path: "my-attendance",
-                element: <MyAttendance />,
+                element: (
+                  <RequirePermission resource="attendance" action="view">
+                    <MyAttendance />
+                  </RequirePermission>
+                ),
               },
               {
                 path: "staff-attendance",
-                element: <StaffAttendance />,
+                element: (
+                  <RequirePermission resource="attendance" action="view_all">
+                    <StaffAttendance />
+                  </RequirePermission>
+                ),
               },
               {
                 path: "attendance/:id",
-                element: <AttendanceDetails />,
+                element: (
+                  <RequirePermission any={[['attendance', 'view'], ['attendance', 'view_all']]}>
+                    <AttendanceDetails />
+                  </RequirePermission>
+                ),
               },
               {
-                element: <Authorize allowedRoles={["administrator"]} />,
-                children: [
-                  {
-                    path: "users/create",
-                    element: <CreateUser />,
-                  },
-                ],
+                path: 'leave/types',
+                element: (
+                  <RequirePermission resource="leave_type" action="view">
+                    <LeaveTypes />
+                  </RequirePermission>
+                ),
               },
+              {
+                path: 'leave/types/create',
+                element: (
+                  <RequirePermission resource="leave_type" action="create">
+                    <CreateLeaveType />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'leave/types/:id/edit',
+                element: (
+                  <RequirePermission resource="leave_type" action="update">
+                    <EditLeaveType />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'public-holidays',
+                element: (
+                  <RequirePermission resource="leave_holiday" action="view">
+                    <PublicHolidays />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'leave/holidays',
+                element: (
+                  <RequirePermission resource="leave_holiday" action="view">
+                    <PublicHolidays />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'leave/requests',
+                element: (
+                  <RequirePermission resource="leave_request" action="view_all">
+                    <LeaveRequests />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'leave/requests/create',
+                element: (
+                  <RequirePermission resource="leave_request" action="create">
+                    <RequestLeave />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'leave/requests/my-leave',
+                element: (
+                  <RequirePermission any={[['leave_request', 'view'], ['leave_request', 'create']]}>
+                    <MyLeaveRequests />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'leave/requests/:id',
+                element: (
+                  <RequirePermission any={[['leave_request', 'view'], ['leave_request', 'view_all']]}>
+                    <LeaveRequestDetail />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'leave/requests/:id/edit',
+                element: (
+                  <RequirePermission resource="leave_request" action="update">
+                    <EditLeaveRequest />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'leave-requests/:id',
+                element: (
+                  <RequirePermission any={[['leave_request', 'view'], ['leave_request', 'view_all']]}>
+                    <LeaveRequestDetail />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'leave/balances',
+                element: (
+                  <RequirePermission resource="leave_balance" action="view_all">
+                    <LeaveBalances />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'leave/balances/staff/:staffId',
+                element: (
+                  <RequirePermission any={[['leave_balance', 'view'], ['leave_balance', 'view_all']]}>
+                    <StaffBalances />
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'leave-requests/:id/edit',
+                element: (
+                  <RequirePermission resource="leave_request" action="update">
+                    <EditLeaveRequest />
+                  </RequirePermission>
+                ),
+              },
+              // {
+              //   element: <Authorize allowedRoles={["administrator", "super_admin"]} />,
+              //   children: [
+              //     {
+              //       path: "users/create",
+              //       element: <CreateUser />,
+              //     },
+              //   ],
+              // },
             ],
           },
         ],

@@ -10,6 +10,15 @@ const { updateStaffController } = require('../controllers/staff/updateStaff');
 const { deleteStaffController } = require('../controllers/staff/deleteStaff');
 const { togglePortalAccessController } = require('../controllers/staff/togglePortalAccess');
 
+const {
+    getOwnProfileController,
+    updateOwnProfileController,
+} = require('../controllers/staff/ownProfile');
+
+// Self-service own profile (must stay BEFORE /:id)
+router.get('/me', authenticateToken, getOwnProfileController);
+router.patch('/me', authenticateToken, updateOwnProfileController);
+
 // Core CRUD
 router.post('/', authenticateToken, createStaffController);
 router.get('/', authenticateToken, listStaffController);

@@ -31,6 +31,12 @@ export const sidebarConfig = [
                 to: '/admin/dashboard',
                 icon: 'dashboard',
                 public: true
+            },
+            {
+                label: 'My Profile',
+                to: '/admin/profile',
+                icon: 'user',
+                public: true
             }
         ]
     },
@@ -69,6 +75,18 @@ export const sidebarConfig = [
                 to: "/admin/staff",
                 resource: "staff", 
                 action: "view",
+            },
+            {
+                label: "Organization Structure",
+                icon: "org",
+                to: "/admin/org-structure",
+                any: [["org_units", "view"], ["staff", "view"], ["roles", "view"]],
+            },
+            {
+                label: "Contact Messages",
+                icon: "mail",
+                to: "/admin/contact-messages",
+                any: [["contact_messages", "view"], ["roles", "view"], ["staff", "view"]],
             },{
                 label: "Attendance",
                 icon: "attendance",
@@ -77,18 +95,58 @@ export const sidebarConfig = [
                 children: [
                      {
                 label: "My Attendance",
-                icon: "attendance",
+                icon: "my_attendance",
                 to: "/admin/my-attendance/",
                 resource: "attendance", 
                 action: "view",
             }, 
              {
                 label: "Staff Attendance",
-                icon: "attendance",
+                icon: "staff_attendance",
                 to: "/admin/staff-attendance/",
                 resource: "attendance", 
                 action: "view_all",
             }
+                ]
+            }, 
+            {
+                label: "Leave Management",
+                icon: "leave",
+                children: [
+                    {
+                        label: "Staff Leave",
+                        icon: "staff_leave",
+                        to: "/admin/leave/requests",
+                        resource: "leave_request",
+                        action: "view_all",
+                    },
+                    {
+                        label: "Leave Types",
+                        icon: "leave_types",
+                        to: "/admin/leave/types",
+                        resource: "leave_type",
+                        action: "view",
+                    },
+                    {
+                        label: "Leave Balances",
+                        icon: "leave_balances",
+                        to: "/admin/leave/balances",
+                        resource: "leave_balance",
+                        action: "view_all",
+                    },
+                    {
+                        label: "My Leave",
+                        icon: "my_leave",
+                        to: "/admin/leave/requests/my-leave",
+                        any: [["leave_request", "view"], ["leave_request", "create"]],
+                    },
+                    {
+                        label: "Public Holidays",
+                        icon: "public_holidays",
+                        to: "/admin/public-holidays",
+                        resource: "leave_holiday",
+                        action: "view",
+                    }
                 ]
             }
             

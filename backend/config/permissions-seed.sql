@@ -90,3 +90,72 @@ VALUES
 ('attendance', 'create', 'Create Attendance Record', 'Attendance', 'Manually create an attendance record on behalf of a staff member', 'Attendance'),
 ('attendance', 'update', 'Update Attendance Record', 'Attendance', 'Edit an existing attendance record (e.g., correct clock-in/out times)', 'Attendance'),
 ('attendance', 'delete', 'Delete Attendance Record', 'Attendance', 'Soft/hard delete an attendance record', 'Attendance');
+
+
+-- ============================================================
+-- LEAVE TYPES
+-- ============================================================
+INSERT INTO permissions (resource, action, display_name, category, description, module) VALUES
+('leave_type', 'view',     'View Leave Types',      'Leave Management', 'View list and details of leave types',              'Leave'),
+('leave_type', 'create',   'Create Leave Type',     'Leave Management', 'Create a new leave type',                           'Leave'),
+('leave_type', 'update',   'Update Leave Type',     'Leave Management', 'Edit leave type configuration',                     'Leave'),
+('leave_type', 'delete',   'Delete Leave Type',     'Leave Management', 'Soft/hard delete a leave type',                     'Leave'),
+('leave_type', 'activate', 'Activate Leave Type',   'Leave Management', 'Set a leave type as active',                        'Leave'),
+('leave_type', 'deactivate','Deactivate Leave Type','Leave Management', 'Set a leave type as inactive (no new requests)',    'Leave')
+ON CONFLICT (resource, action) DO NOTHING;
+
+-- ============================================================
+-- LEAVE BALANCES
+-- ============================================================
+INSERT INTO permissions (resource, action, display_name, category, description, module) VALUES
+('leave_balance', 'view',       'View Leave Balances',       'Leave Management', 'View own or assigned staff leave balances',            'Leave'),
+('leave_balance', 'view_all',   'View All Leave Balances',   'Leave Management', 'View leave balances for all staff members',            'Leave'),
+('leave_balance', 'create',     'Create Leave Balance',      'Leave Management', 'Create a leave balance record for a staff member',     'Leave'),
+('leave_balance', 'update',     'Update Leave Balance',      'Leave Management', 'Edit entitlement, carry-over, or adjustments',         'Leave'),
+('leave_balance', 'adjust',     'Adjust Leave Balance',      'Leave Management', 'Apply manual adjustment to a leave balance',           'Leave'),
+('leave_balance', 'delete',     'Delete Leave Balance',      'Leave Management', 'Delete a leave balance record',                        'Leave'),
+('leave_balance', 'recalculate','Recalculate Balances',      'Leave Management', 'Trigger recalculation of balances for a period',       'Leave')
+ON CONFLICT (resource, action) DO NOTHING;
+
+-- ============================================================
+-- LEAVE REQUESTS
+-- ============================================================
+INSERT INTO permissions (resource, action, display_name, category, description, module) VALUES
+('leave_request', 'view',       'View Leave Requests',       'Leave Management', 'View own leave requests',                              'Leave'),
+('leave_request', 'view_all',   'View All Leave Requests',   'Leave Management', 'View leave requests from all staff',                   'Leave'),
+('leave_request', 'create',     'Create Leave Request',      'Leave Management', 'Submit a new leave request',                           'Leave'),
+('leave_request', 'update',     'Update Leave Request',      'Leave Management', 'Edit a draft or pending leave request',                'Leave'),
+('leave_request', 'cancel',     'Cancel Leave Request',      'Leave Management', 'Cancel a submitted leave request',                     'Leave'),
+('leave_request', 'delete',     'Delete Leave Request',      'Leave Management', 'Delete a draft or cancelled leave request',            'Leave'),
+('leave_request', 'approve',    'Approve Leave Request',     'Leave Management', 'Approve a pending leave request',                      'Leave'),
+('leave_request', 'reject',     'Reject Leave Request',      'Leave Management', 'Reject a pending leave request',                       'Leave')
+ON CONFLICT (resource, action) DO NOTHING;
+
+-- ============================================================
+-- PUBLIC HOLIDAYS
+-- ============================================================
+INSERT INTO permissions (resource, action, display_name, category, description, module) VALUES
+('leave_holiday', 'view',     'View Public Holidays',    'Leave Management', 'View list of public holidays',                       'Leave'),
+('leave_holiday', 'create',   'Create Public Holiday',   'Leave Management', 'Add a public holiday',                               'Leave'),
+('leave_holiday', 'update',   'Update Public Holiday',   'Leave Management', 'Edit a public holiday',                              'Leave'),
+('leave_holiday', 'delete',   'Delete Public Holiday',   'Leave Management', 'Remove a public holiday',                            'Leave')
+ON CONFLICT (resource, action) DO NOTHING;
+
+-- ============================================================
+-- CONTACT MESSAGES
+-- ============================================================
+INSERT INTO permissions (resource, action, display_name, category, description, module) VALUES
+('contact_messages', 'view',   'View Contact Messages',   'Contact Messages', 'View inquiries submitted via the public contact form', 'Contact'),
+('contact_messages', 'update', 'Update Contact Messages', 'Contact Messages', 'Update inquiry status and internal admin notes',       'Contact'),
+('contact_messages', 'delete', 'Delete Contact Messages', 'Contact Messages', 'Delete contact inquiries',                             'Contact')
+ON CONFLICT (resource, action) DO NOTHING;
+
+-- ============================================================
+-- ORGANIZATIONAL STRUCTURE (ORG UNITS & ASSIGNMENTS)
+-- ============================================================
+INSERT INTO permissions (resource, action, display_name, category, description, module) VALUES
+('org_units', 'view',   'View Organization Units',   'Organization', 'View organizational hierarchy and unit memberships', 'Organization'),
+('org_units', 'create', 'Create Organization Units', 'Organization', 'Create new tiers, divisions, departments, or units',  'Organization'),
+('org_units', 'update', 'Update Organization Units', 'Organization', 'Edit organizational units and parent hierarchy',      'Organization'),
+('org_units', 'delete', 'Delete Organization Units', 'Organization', 'Delete unused organizational units',                'Organization')
+ON CONFLICT (resource, action) DO NOTHING;
